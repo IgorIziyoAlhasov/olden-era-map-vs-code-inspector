@@ -10,7 +10,7 @@ import { spatialIndex, cells, footprint, placementKey } from '../src/spatial-ind
 const empty = [];
 const samePlacement = (a, b) => Boolean(a && b && a.groupIndex === b.groupIndex && a.index === b.index);
 
-export function MapPreview({ width, height, response, allResponse, selection, checked, canMove, moves, applyMove, onSelect, tileTarget, onTile, onTileCount }) {
+export function MapPreview({ width, height, response, allResponse, version, catalogue, selection, checked, canMove, moves, applyMove, onSelect, tileTarget, onTile, onTileCount }) {
   const [activeTile, setActiveTile] = useState(null);
   const [viewport, setViewport] = useState({ width: 0, height: 0 });
   const [badges, setBadges] = useState(true);
@@ -27,11 +27,11 @@ export function MapPreview({ width, height, response, allResponse, selection, ch
   const allRows = allResponse?.result ?? rows;
   const effective = useMemo(() => allRows.map(row => {
     const edit = moves.get(placementKey(row));
-    return { ...row,
+    return { ...row, version, template: catalogue?.version === version && Object.hasOwn(catalogue.entries, row.sid) ? catalogue.entries[row.sid] : null,
       ...(edit?.node !== undefined ? { x: edit.x, z: edit.z } : {}),
       ...(edit?.rotation !== undefined ? { rotation: edit.rotation + (edit.mirrored ? 10 : 0) } : {}),
     };
-  }), [allRows, moves]);
+  }), [allRows, moves, version, catalogue]);
   const matching = useMemo(() => new Set(rows.map(placementKey)), [rows]);
   const visible = useMemo(() => effective.filter(row => matching.has(placementKey(row))), [effective, matching]);
   const tiles = useMemo(() => spatialIndex(effective, width, height), [effective, width, height]);
@@ -273,7 +273,7 @@ export function MapPreview({ width, height, response, allResponse, selection, ch
         onMouseEnter={() => setHovered(row)} onMouseLeave={() => setHovered(null)}
         onFocus={() => setHovered(row)} onBlur={() => setHovered(null)}
         onClick={event => onSelect(row, event.currentTarget, event.ctrlKey || event.metaKey)}>
-        <Icon name={markerIcon(row.sid)} /> {row.sid} · ID {row.id} · ({row.x}, {row.z}) · {row.x === activeTile.x && row.z === activeTile.z ? 'Anchored here' : 'Covers this tile'}{!footprint(row) && ' · Coverage unknown'}
+        <Icon name={markerIcon(row.sid)} /> {row.sid} · ID {row.id} · ({row.x}, {row.z}) · {row.x === activeTile.x && row.z === activeTile.z ? 'Anchored here' : 'Covers this tile'}{!footprint(row) ? ' · Coverage unknown' : row.template ? ' · Local definition' : ' · Verified overlay'}
       </button>)}
     </section>, tileTarget)}
   </div>;

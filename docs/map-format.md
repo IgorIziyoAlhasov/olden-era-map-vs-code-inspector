@@ -114,3 +114,18 @@ change and removal round trip, preserving unrelated property tables and raw
 non-adventure sections. The shared capability policy permits 0.80.47 and
 0.82.08; unverified versions remain inspection-only. Individual edit operations
 still validate their inputs and the edited adventure JSON before compression.
+
+### Local footprint catalogue (Milestone B)
+
+Community research in [Map Editor JSON Tool](https://github.com/mimiasei/map-editor-json-tool/blob/d83a71773dda2cc6fd26c5a49d66a13cb689292c/src/lib/map-grid/footprint.ts)
+identifies `Core/DB/map/objects/*.json` as the source of sizes, pivots and
+row-major node values. Import the extracted directory via Objects → Import
+footprint catalogue. Confirm the matching game-data version; the extension
+stores only normalized geometry locally, per version. No game assets are
+bundled. Nodes marked 1 contribute occupied coverage, 0 and 2 do not;
+anchors remain selectable even for visual-only definitions. Geometry of
+asymmetric mirrored objects is not yet verified; coverage is fixed under
+orientation changes as in the supplied examples. Conflicting or malformed
+definitions are rejected. The five screenshot-derived entries apply only to
+0.80.47; other versions require matching local definitions. This is not a
+passability or interaction overlay.

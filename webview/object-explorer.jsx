@@ -114,7 +114,7 @@ function Comparison({ response, placements, moves, width, height, close }) {
   </dialog>;
 }
 
-export function ObjectExplorer({ vscode, types, stats, initialType, layoutName, canEdit, canMove, moves, setMoves, removed, removing, removeMatches }) {
+export function ObjectExplorer({ vscode, types, stats, initialType, layoutName, version, catalogue, canEdit, canMove, moves, setMoves, removed, removing, removeMatches }) {
   const [filters, setFilters] = useState({
     sid: initialType, category: '', search: '', field: '', sort: '', page: 0,
   });
@@ -231,6 +231,11 @@ export function ObjectExplorer({ vscode, types, stats, initialType, layoutName, 
         setShowMap(value => !value);
       }}>2D preview</button>
     </div>
+    <div className="footprint-controls">
+      <button type="button" onClick={() => vscode.postMessage({type: 'importFootprints'})}>Import footprint catalogue…</button>
+      {catalogue && <button type="button" onClick={() => vscode.postMessage({type: 'clearFootprints'})}>Clear imported catalogue</button>}
+      <span>{catalogue ? Object.keys(catalogue.entries).length + ' definitions · ' + catalogue.version : version === '0.80.47' ? '5 built-in verified footprints' : 'No version-matched catalogue'}</span>
+    </div>
     {comparison && <Comparison response={compared} placements={comparison} moves={moves}
       width={sizeX} height={sizeZ} close={() => setComparison(null)} />}
     {canEdit && result?.total > 0 && (sid || category || search.trim()) &&
@@ -254,7 +259,7 @@ export function ObjectExplorer({ vscode, types, stats, initialType, layoutName, 
             </button>)}
           </div>}
         </aside>
-        <MapPreview width={stats.sizeX} height={stats.sizeZ} response={preview} allResponse={allPreview}
+        <MapPreview width={stats.sizeX} height={stats.sizeZ} response={preview} allResponse={allPreview} version={version} catalogue={catalogue}
           selection={selection} checked={checked} moves={moves} applyMove={applyMove} canMove={canMove} tileTarget={tileTarget} onTileCount={setTileCount}
           onTile={(tile, count) => { setTileCount(tile ? count : null); if (tile) { setInspectorOpen(true); setInspectorTab(count === 1 ? "object" : "tile"); } else setInspectorOpen(false); }}
           onSelect={(row, element, additive, keepTile) => {
