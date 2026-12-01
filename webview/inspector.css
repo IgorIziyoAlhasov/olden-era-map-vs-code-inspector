@@ -368,3 +368,25 @@ body:not(.vscode-high-contrast, .vscode-high-contrast-light) [data-layout="wayfa
 .map-overlap-count { fill: var(--vscode-editor-background); font-size: .23px; font-weight: bold; }
 .tile-inspector { flex-shrink: 0; max-height: 36%; overflow: auto; padding: .4rem; border-top: 1px solid var(--ink); }
 .tile-inspector > button { display: block; width: 100%; text-align: left; margin-top: .25rem; }
+
+.floating-inspector { position: fixed; z-index: 30; display: flex; flex-direction: column; box-sizing: border-box; background: var(--surface); color: var(--ink); border: 1px solid var(--trim); border-radius: 8px; box-shadow: 0 8px 22px #0006; }
+.floating-inspector[hidden], .floating-inspector [hidden] { display: none !important; }
+.floating-inspector-title { display: flex; align-items: center; gap: .3rem; padding: .4rem; cursor: grab; touch-action: none; border-bottom: 1px solid var(--trim); }
+.floating-inspector-title strong { flex: 1; }
+.floating-inspector-title button { cursor: pointer; }
+.floating-inspector-body { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+.floating-inspector-body[data-vertical="true"] { flex-direction: row; }
+.floating-inspector-tabs { display: flex; gap: .3rem; padding: .4rem; }
+[data-vertical="true"] .floating-inspector-tabs { flex-direction: column; }
+.floating-inspector-content { flex: 1; min-height: 0; min-width: 0; overflow: auto; padding: .4rem; }
+.floating-inspector-content .tile-inspector { max-height: none; overflow: visible; border: 0; }
+.inspector-resize { position: absolute; touch-action: none; z-index: 1; }
+.resize-n,.resize-s { height: 8px; left: 8px; right: 8px; cursor: ns-resize; }
+.resize-n { top: -4px; } .resize-s { bottom: -4px; }
+.resize-e,.resize-w { width: 8px; top: 8px; bottom: 8px; cursor: ew-resize; }
+.resize-e { right: -4px; } .resize-w { left: -4px; }
+.resize-ne,.resize-nw,.resize-se,.resize-sw { width: 12px; height: 12px; }
+.resize-ne { top: -4px; right: -4px; cursor: nesw-resize; }
+.resize-nw { top: -4px; left: -4px; cursor: nwse-resize; }
+.resize-se { bottom: -4px; right: -4px; cursor: nwse-resize; }
+.resize-sw { bottom: -4px; left: -4px; cursor: nesw-resize; }

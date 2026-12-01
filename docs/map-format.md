@@ -107,3 +107,10 @@ its copied unmirrored counterpart is at (24,46). The four autumn
 hills retain horizontal cell coverage across visual rotations.
 The catalogue records observed coverage, not passability; unknown
 SIDs retain anchor-only selection. Other versions require verification.
+
+### Editing compatibility
+The 0.80.47 experimental fixture has passed a placement move, orientation
+change and removal round trip, preserving unrelated property tables and raw
+non-adventure sections. The shared capability policy permits 0.80.47 and
+0.82.08; unverified versions remain inspection-only. Individual edit operations
+still validate their inputs and the edited adventure JSON before compression.

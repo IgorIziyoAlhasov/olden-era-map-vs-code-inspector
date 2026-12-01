@@ -1,5 +1,7 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { mapCursor, placementCursor } from './map-cursors.js';
+import { createPortal } from 'react-dom';
+import { viewportGeometry, cellVisible } from './map-viewport.js';
 import { rulerTicks } from './map-rulers.js';
 import { Icon, iconPath, markerIcon } from './icons.jsx';
 
@@ -8,8 +10,9 @@ import { spatialIndex, cells, footprint, placementKey } from '../src/spatial-ind
 const empty = [];
 const samePlacement = (a, b) => Boolean(a && b && a.groupIndex === b.groupIndex && a.index === b.index);
 
-export function MapPreview({ width, height, response, allResponse, selection, checked, canMove, moves, applyMove, onSelect }) {
+export function MapPreview({ width, height, response, allResponse, selection, checked, canMove, moves, applyMove, onSelect, tileTarget, onTile, onTileCount }) {
   const [activeTile, setActiveTile] = useState(null);
+  const [viewport, setViewport] = useState({ width: 0, height: 0 });
   const [badges, setBadges] = useState(true);
   const [hovered, setHovered] = useState(null);
   const [dragObject, setDragObject] = useState(null);
@@ -19,6 +22,7 @@ export function MapPreview({ width, height, response, allResponse, selection, ch
   const drag = useRef(null);
   const svg = useRef(null);
   const view = camera ?? { x: 0, y: 0, zoom: 1 };
+  const bounds = useMemo(() => viewportGeometry({ width, height, viewport, view }), [width, height, viewport, view.x, view.y, view.zoom]);
   const rows = response?.result ?? empty;
   const allRows = allResponse?.result ?? rows;
   const effective = useMemo(() => allRows.map(row => {
@@ -45,23 +49,21 @@ export function MapPreview({ width, height, response, allResponse, selection, ch
     for (const row of visible) {
       const y = height - 1 - row.z;
       const key = row.z * width + row.x;
-      if (anchors.has(key) || row.x + 1 < view.x || row.x > view.x + width / view.zoom ||
-          y + 1 < view.y || y > view.y + height / view.zoom) continue;
+      if (anchors.has(key) || !cellVisible(bounds, row.x, y)) continue;
       anchors.add(key);
       glyphs.push({ row, y, icon: markerIcon(row.sid) });
       if (glyphs.length > 350) return [];
     }
     return glyphs;
-  }, [visible, width, height, view.x, view.y, view.zoom]);
+  }, [visible, width, height, bounds, view.zoom]);
   const checkedTiles = effective.filter(row => checked.has(placementKey(row))).flatMap(cells);
   const stack = activeTile ? tiles.get(activeTile.node) ?? empty : empty;
+  useEffect(() => { onTileCount(activeTile ? stack.length : null); }, [activeTile, stack.length, onTileCount]);
   const overlapBadges = useMemo(() => {
     if (!badges || width / view.zoom > 80 || height / view.zoom > 80) return [];
     return Array.from(tiles).filter(([node, items]) => items.length > 1 &&
-      visibleTiles.has(node) && node % width >= view.x - 1 && node % width <= view.x + width / view.zoom &&
-      height - 1 - Math.floor(node / width) >= view.y - 1 &&
-      height - 1 - Math.floor(node / width) <= view.y + height / view.zoom).slice(0, 350);
-  }, [badges, tiles, visibleTiles, width, height, view.x, view.y, view.zoom]);
+      visibleTiles.has(node) && cellVisible(bounds, node % width, height - 1 - Math.floor(node / width))).slice(0, 350);
+  }, [badges, tiles, visibleTiles, width, height, bounds, view.zoom]);
   const zoom = useCallback((factor, anchor) => {
     setCamera(current => {
       const { x, y, zoom } = current ?? { x: 0, y: 0, zoom: 1 };
@@ -165,15 +167,15 @@ export function MapPreview({ width, height, response, allResponse, selection, ch
     }
     const stack = tiles.get(tile.node);
     setActiveTile(tile);
+    onTile(tile, stack?.length ?? 0);
     setHovered(null);
     if (!stack?.length) { onSelect(null, svg.current); return; }
     const additive = event.ctrlKey || event.metaKey;
     if (stack.length === 1 || additive) {
       const next = stack[(stack.findIndex(row => samePlacement(row, selection)) + 1) % stack.length];
-      onSelect(next, svg.current, additive);
+      onSelect(next, svg.current, additive, stack.length > 1);
     } else if (!stack.some(row => samePlacement(row, selection))) onSelect(null, svg.current);
   }
-  const [viewport, setViewport] = useState({ width: 0, height: 0 });
   const hasCanvas = !response?.error && width > 0 && height > 0;
   useEffect(() => {
     const element = svg.current;
@@ -231,7 +233,7 @@ export function MapPreview({ width, height, response, allResponse, selection, ch
           setDragObject(null);
         }}
         onKeyDown={event => {
-          if (event.key === 'Escape') { setActiveTile(null); setHovered(null); onSelect(null, svg.current); return; }
+          if (event.key === 'Escape') { setActiveTile(null); setHovered(null); onTile(null, 0); onSelect(null, svg.current); return; }
           const directions = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] };
           const direction = Object.hasOwn(directions, event.key) && directions[event.key];
           if (!direction) return;
@@ -261,11 +263,10 @@ export function MapPreview({ width, height, response, allResponse, selection, ch
         </g>)}
       </svg>
     </div>}
-    {activeTile && <section className="tile-inspector" aria-label="Tile inspector" onKeyDown={event => {
-      if (event.key === 'Escape') { setActiveTile(null); setHovered(null); onSelect(null, svg.current); svg.current?.focus(); }
+    {activeTile && tileTarget && createPortal(<section className="tile-inspector" aria-label="Tile inspector" onKeyDown={event => {
+      if (event.key === 'Escape') { setActiveTile(null); setHovered(null); onTile(null, 0); onSelect(null, svg.current); svg.current?.focus(); }
     }}>
-      <div className="pane-heading"><strong>Tile ({activeTile.x}, {activeTile.z}) · Node {activeTile.node} · Level 0</strong>
-        <button type="button" onClick={() => { setActiveTile(null); setHovered(null); }}>Close</button></div>
+      <div className="pane-heading"><strong>Tile ({activeTile.x}, {activeTile.z}) · Node {activeTile.node} · Level 0</strong></div>
       <p>{allResponse?.result ? `${stack.filter(row => matching.has(placementKey(row))).length} matching / ${stack.length} known objects` : allResponse?.error ? "Full tile membership unavailable" : "Loading all tile objects…"}</p>
       {!stack.length && <p>No known objects at this tile.</p>}
       {stack.map(row => <button type="button" key={placementKey(row)} aria-pressed={samePlacement(row, selection)}
@@ -274,6 +275,6 @@ export function MapPreview({ width, height, response, allResponse, selection, ch
         onClick={event => onSelect(row, event.currentTarget, event.ctrlKey || event.metaKey)}>
         <Icon name={markerIcon(row.sid)} /> {row.sid} · ID {row.id} · ({row.x}, {row.z}) · {row.x === activeTile.x && row.z === activeTile.z ? 'Anchored here' : 'Covers this tile'}{!footprint(row) && ' · Coverage unknown'}
       </button>)}
-    </section>}
+    </section>, tileTarget)}
   </div>;
 }
