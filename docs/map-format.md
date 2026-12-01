@@ -95,3 +95,15 @@ the fixture-backed random-squad placement category.
 
 - [STDU map container and property handling](https://github.com/IgorIziyoAlhasov/map-editor-json-tool-stdu/blob/d9572058d5e0caad06c88c25cc9a72b2f17211d8/src/lib/map-write.ts)
 - [STDU grid indexing](https://github.com/IgorIziyoAlhasov/map-editor-json-tool-stdu/blob/d9572058d5e0caad06c88c25cc9a72b2f17211d8/src/lib/rmg/generate-random-map.ts)
+
+## Spatial coverage evidence (2026-12-01)
+
+User-supplied 96×64 private fixtures, format 0.80.47, and
+editor screenshots establish initial overlay geometry for five SIDs.
+The center-anchored mountain at (52,43) covers both (53,42) and
+(53,44), each containing a cactus in the corrected fixture. The
+gold mine at (29,42) changes raw orientation from 0 to 10;
+its copied unmirrored counterpart is at (24,46). The four autumn
+hills retain horizontal cell coverage across visual rotations.
+The catalogue records observed coverage, not passability; unknown
+SIDs retain anchor-only selection. Other versions require verification.

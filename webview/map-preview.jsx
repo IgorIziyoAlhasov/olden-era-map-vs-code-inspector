@@ -3,10 +3,16 @@ import { mapCursor, placementCursor } from './map-cursors.js';
 import { rulerTicks } from './map-rulers.js';
 import { Icon, iconPath, markerIcon } from './icons.jsx';
 
-const empty = [];
-const samePlacement = (a, b) => a?.groupIndex === b?.groupIndex && a?.index === b?.index;
+import { spatialIndex, cells, footprint, placementKey } from '../src/spatial-index.js';
 
-export function MapPreview({ width, height, response, selection, checked, canMove, moves, applyMove, onSelect }) {
+const empty = [];
+const samePlacement = (a, b) => Boolean(a && b && a.groupIndex === b.groupIndex && a.index === b.index);
+
+export function MapPreview({ width, height, response, allResponse, selection, checked, canMove, moves, applyMove, onSelect }) {
+  const [activeTile, setActiveTile] = useState(null);
+  const [badges, setBadges] = useState(true);
+  const [hovered, setHovered] = useState(null);
+  const [dragObject, setDragObject] = useState(null);
   const [camera, setCamera] = useState(null);
   const [moveMode, setMoveMode] = useState(false);
   const [hoverTile, setHoverTile] = useState(null);
@@ -14,41 +20,48 @@ export function MapPreview({ width, height, response, selection, checked, canMov
   const svg = useRef(null);
   const view = camera ?? { x: 0, y: 0, zoom: 1 };
   const rows = response?.result ?? empty;
-  const { tiles, markers } = useMemo(() => {
-    const tiles = new Map();
-    for (const original of rows) {
-      const move = moves.get(`${original.groupIndex}:${original.index}`);
-      const row = move?.node !== undefined ? { ...original, x: move.x, z: move.z } : original;
-      const key = row.z * width + row.x;
-      if (!tiles.has(key)) tiles.set(key, []);
-      tiles.get(key).push(row);
-    }
-    const markers = Array.from(tiles.values(), ([row]) =>
-      `M${row.x + .18} ${height - row.z - .82}h.64v.64h-.64z`).join('');
-    return { tiles, markers };
-  }, [rows, width, height, moves]);
-  const rowsByKey = useMemo(() => new Map(rows.map(row => [`${row.groupIndex}:${row.index}`, row])), [rows]);
-  const original = rows.find(row => samePlacement(row, selection));
-  const appliedMove = selection && moves.get(`${selection.groupIndex}:${selection.index}`);
-  const selected = original && (appliedMove?.node !== undefined ? appliedMove : original);
+  const allRows = allResponse?.result ?? rows;
+  const effective = useMemo(() => allRows.map(row => {
+    const edit = moves.get(placementKey(row));
+    return { ...row,
+      ...(edit?.node !== undefined ? { x: edit.x, z: edit.z } : {}),
+      ...(edit?.rotation !== undefined ? { rotation: edit.rotation + (edit.mirrored ? 10 : 0) } : {}),
+    };
+  }), [allRows, moves]);
+  const matching = useMemo(() => new Set(rows.map(placementKey)), [rows]);
+  const visible = useMemo(() => effective.filter(row => matching.has(placementKey(row))), [effective, matching]);
+  const tiles = useMemo(() => spatialIndex(effective, width, height), [effective, width, height]);
+  const visibleTiles = useMemo(() => spatialIndex(visible, width, height), [visible, width, height]);
+  const pathFor = points => points.map(({ x, z }) =>
+    `M${x} ${height - 1 - z}h1v1h-1z`).join('');
+  const markers = useMemo(() => Array.from(visibleTiles.keys(), node =>
+    `M${node % width + .18} ${height - Math.floor(node / width) - .82}h.64v.64h-.64z`).join(''), [visibleTiles, width, height]);
+  const selected = effective.find(row => samePlacement(row, selection));
+  const appliedMove = selection && moves.get(placementKey(selection));
   const visibleGlyphs = useMemo(() => {
     if (width / view.zoom > 80 || height / view.zoom > 80) return [];
     const glyphs = [];
-    for (const stack of tiles.values()) {
-      const row = stack.find(item => checked.has(`${item.groupIndex}:${item.index}`)) ?? stack[0];
+    const anchors = new Set();
+    for (const row of visible) {
       const y = height - 1 - row.z;
-      if (row.x + 1 < view.x || row.x > view.x + width / view.zoom ||
+      const key = row.z * width + row.x;
+      if (anchors.has(key) || row.x + 1 < view.x || row.x > view.x + width / view.zoom ||
           y + 1 < view.y || y > view.y + height / view.zoom) continue;
+      anchors.add(key);
       glyphs.push({ row, y, icon: markerIcon(row.sid) });
       if (glyphs.length > 350) return [];
     }
     return glyphs;
-  }, [tiles, checked, width, height, view.x, view.y, view.zoom]);
-  const checkedTiles = [...checked].flatMap(([key]) => {
-    const move = moves.get(key);
-    const row = rowsByKey.get(key);
-    return row ? [move?.node !== undefined ? move : row] : [];
-  });
+  }, [visible, width, height, view.x, view.y, view.zoom]);
+  const checkedTiles = effective.filter(row => checked.has(placementKey(row))).flatMap(cells);
+  const stack = activeTile ? tiles.get(activeTile.node) ?? empty : empty;
+  const overlapBadges = useMemo(() => {
+    if (!badges || width / view.zoom > 80 || height / view.zoom > 80) return [];
+    return Array.from(tiles).filter(([node, items]) => items.length > 1 &&
+      visibleTiles.has(node) && node % width >= view.x - 1 && node % width <= view.x + width / view.zoom &&
+      height - 1 - Math.floor(node / width) >= view.y - 1 &&
+      height - 1 - Math.floor(node / width) <= view.y + height / view.zoom).slice(0, 350);
+  }, [badges, tiles, visibleTiles, width, height, view.x, view.y, view.zoom]);
   const zoom = useCallback((factor, anchor) => {
     setCamera(current => {
       const { x, y, zoom } = current ?? { x: 0, y: 0, zoom: 1 };
@@ -99,10 +112,19 @@ export function MapPreview({ width, height, response, selection, checked, canMov
     const tile = tileAt(origin);
     const stack = tile && tiles.get(tile.node);
     const object = canMove && moveMode && stack &&
-      (stack.find(row => samePlacement(row, selection)) ?? stack[0]);
-    drag.current = { matrix, start: origin, view, object, pointerId: event.pointerId,
+      (stack.find(row => samePlacement(row, selection)) ?? (stack.length === 1 && matching.has(placementKey(stack[0])) ? stack[0] : null));
+    setDragObject(object || null);
+    drag.current = { matrix, start: origin, view, object, grab: object && tile ? { x: tile.x - object.x, z: tile.z - object.z } : null, pointerId: event.pointerId,
       clientX: event.clientX, clientY: event.clientY, moved: false };
     svg.current.setPointerCapture(event.pointerId);
+  }
+  function destinationAt(point, active) {
+    const tile = tileAt(point);
+    if (!tile || !active.grab) return tile;
+    const x = tile.x - active.grab.x, z = tile.z - active.grab.z;
+    const target = { x, z, node: z * width + x };
+    return cells({ ...active.object, ...target }).every(cell =>
+      cell.x >= 0 && cell.z >= 0 && cell.x < width && cell.z < height) ? target : null;
   }
   function move(event) {
     const active = drag.current;
@@ -115,7 +137,7 @@ export function MapPreview({ width, height, response, selection, checked, canMov
     if (!active.moved) return;
     const current = point(event, active.matrix);
     if (active.object) {
-      const tile = tileAt(current);
+      const tile = destinationAt(current, active);
       svg.current.style.cursor = tile ? mapCursor('move-object', 'move') : mapCursor('move-blocked', 'not-allowed');
       setHoverTile(tile);
       return;
@@ -130,20 +152,26 @@ export function MapPreview({ width, height, response, selection, checked, canMov
     drag.current = null;
     updateHoverCursor(event);
     setHoverTile(null);
-    const tile = tileAt(point(event, active.matrix));
+    setDragObject(null);
+    const tile = active.moved && active.object ? destinationAt(point(event, active.matrix), active) : tileAt(point(event, active.matrix));
     if (!tile) return;
     if (active.moved) {
       const row = active.object;
       if (row && (row.x !== tile.x || row.z !== tile.z)) {
-        const origin = rows.find(candidate => samePlacement(candidate, row));
+        const origin = allRows.find(candidate => samePlacement(candidate, row));
         onSelect({ ...row, originalNode: moves.get(`${row.groupIndex}:${row.index}`)?.originalNode ?? (origin.z * width + origin.x), destination: tile }, svg.current);
       }
       return;
     }
     const stack = tiles.get(tile.node);
-    if (!stack) return;
-    const next = stack[(stack.findIndex(row => samePlacement(row, selection)) + 1) % stack.length];
-    onSelect(samePlacement(next, selection) ? selection : next, svg.current, event.ctrlKey || event.metaKey);
+    setActiveTile(tile);
+    setHovered(null);
+    if (!stack?.length) { onSelect(null, svg.current); return; }
+    const additive = event.ctrlKey || event.metaKey;
+    if (stack.length === 1 || additive) {
+      const next = stack[(stack.findIndex(row => samePlacement(row, selection)) + 1) % stack.length];
+      onSelect(next, svg.current, additive);
+    } else if (!stack.some(row => samePlacement(row, selection))) onSelect(null, svg.current);
   }
   const [viewport, setViewport] = useState({ width: 0, height: 0 });
   const hasCanvas = !response?.error && width > 0 && height > 0;
@@ -174,6 +202,7 @@ export function MapPreview({ width, height, response, selection, checked, canMov
       </>}
       {appliedMove?.node !== undefined && !selection.destination && <button type="button"
         onClick={() => applyMove(null)}>Undo move</button>}
+      <button type="button" aria-pressed={badges} onClick={() => setBadges(value => !value)}>Overlap counts</button>
       {selected && <span>X {selected.x}, Z {selected.z}</span>}
     </div>
     {!response && <p role="status">Loading placements…</p>}
@@ -199,8 +228,10 @@ export function MapPreview({ width, height, response, selection, checked, canMov
           drag.current = null;
           svg.current.style.cursor = '';
           setHoverTile(null);
+          setDragObject(null);
         }}
         onKeyDown={event => {
+          if (event.key === 'Escape') { setActiveTile(null); setHovered(null); onSelect(null, svg.current); return; }
           const directions = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] };
           const direction = Object.hasOwn(directions, event.key) && directions[event.key];
           if (!direction) return;
@@ -215,16 +246,34 @@ export function MapPreview({ width, height, response, selection, checked, canMov
         </defs>
         <rect width={width} height={height} className="map-ground" />
         <rect width={width} height={height} fill="url(#map-grid)" />
+        <path className="map-footprints" d={pathFor(visible.filter(footprint).flatMap(cells))} />
         {!visibleGlyphs.length && <path className="map-markers" d={markers} />}
         {checkedTiles.length > 0 && <path className="map-checked" d={checkedTiles.map(row =>
           `M${row.x} ${height - 1 - row.z}h1v1h-1z`).join('')} />}
         {visibleGlyphs.map(({ row, y, icon }) => <path key={`${row.x}:${y}`} className="map-glyph"
           d={iconPath(icon)} transform={`translate(${row.x} ${y}) scale(.0625)`} />)}
-        {selected && <rect x={selected.x} y={height - 1 - selected.z}
-          width="1" height="1" className="map-selected" />}
-        {destination && <rect x={destination.x} y={height - 1 - destination.z}
-          width="1" height="1" className="map-destination" />}
+        {activeTile && <rect x={activeTile.x} y={height - 1 - activeTile.z} width="1" height="1" className="map-destination" />}
+        {selected && <path d={pathFor(cells(selected))} className="map-selected" />}
+        {hovered && <path d={pathFor(cells(hovered))} className="map-selected" />}
+        {destination && (dragObject || selected) && <path d={pathFor(cells({ ...(dragObject || selected), ...destination }))} className="map-destination" />}
+        {overlapBadges.map(([node, items]) => <g key={node} pointerEvents="none" transform={`translate(${node % width + .8} ${height - Math.floor(node / width) - .2})`}>
+          <circle r=".19" className="map-overlap-badge" /><text className="map-overlap-count" textAnchor="middle" dominantBaseline="central">{items.length}</text>
+        </g>)}
       </svg>
     </div>}
+    {activeTile && <section className="tile-inspector" aria-label="Tile inspector" onKeyDown={event => {
+      if (event.key === 'Escape') { setActiveTile(null); setHovered(null); onSelect(null, svg.current); svg.current?.focus(); }
+    }}>
+      <div className="pane-heading"><strong>Tile ({activeTile.x}, {activeTile.z}) · Node {activeTile.node} · Level 0</strong>
+        <button type="button" onClick={() => { setActiveTile(null); setHovered(null); }}>Close</button></div>
+      <p>{allResponse?.result ? `${stack.filter(row => matching.has(placementKey(row))).length} matching / ${stack.length} known objects` : allResponse?.error ? "Full tile membership unavailable" : "Loading all tile objects…"}</p>
+      {!stack.length && <p>No known objects at this tile.</p>}
+      {stack.map(row => <button type="button" key={placementKey(row)} aria-pressed={samePlacement(row, selection)}
+        onMouseEnter={() => setHovered(row)} onMouseLeave={() => setHovered(null)}
+        onFocus={() => setHovered(row)} onBlur={() => setHovered(null)}
+        onClick={event => onSelect(row, event.currentTarget, event.ctrlKey || event.metaKey)}>
+        <Icon name={markerIcon(row.sid)} /> {row.sid} · ID {row.id} · ({row.x}, {row.z}) · {row.x === activeTile.x && row.z === activeTile.z ? 'Anchored here' : 'Covers this tile'}{!footprint(row) && ' · Coverage unknown'}
+      </button>)}
+    </section>}
   </div>;
 }

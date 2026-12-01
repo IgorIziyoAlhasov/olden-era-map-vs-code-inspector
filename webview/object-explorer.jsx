@@ -147,6 +147,7 @@ export function ObjectExplorer({ vscode, types, stats, initialType, layoutName, 
   const page = useRequest(vscode, 'query', { ...filters, ...working }, 150);
   const { sid, search, field, category } = filters;
   const preview = useRequest(vscode, 'preview', { sid, search, field, category, ...working }, 150);
+  const allPreview = useRequest(vscode, 'preview', working, 150);
   const detail = useRequest(vscode, 'detail', selection && {
     groupIndex: selection.groupIndex, index: selection.index,
   });
@@ -248,7 +249,7 @@ export function ObjectExplorer({ vscode, types, stats, initialType, layoutName, 
             </button>)}
           </div>}
         </aside>
-        <MapPreview width={stats.sizeX} height={stats.sizeZ} response={preview}
+        <MapPreview width={stats.sizeX} height={stats.sizeZ} response={preview} allResponse={allPreview}
           selection={selection} checked={checked} moves={moves} applyMove={applyMove} canMove={canEdit}
           onSelect={(row, element, additive) => {
             selectedButton.current = element;

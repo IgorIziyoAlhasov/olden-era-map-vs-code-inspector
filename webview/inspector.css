@@ -363,3 +363,8 @@ body:not(.vscode-high-contrast, .vscode-high-contrast-light) [data-layout="wayfa
 .ruler-x span { top: 0; transform: translateX(-50%); border-bottom: 2px solid var(--trim); }
 .ruler-z span { right: 0; transform: translateY(-50%); border-right: 2px solid var(--trim); }
 .map-ruler .ruler-active { z-index: 1; background: var(--active); color: var(--ink); font-weight: bold; border-color: var(--gold); }
+.map-footprints { fill: var(--ink); opacity: .12; pointer-events: none; }
+.map-overlap-badge { fill: var(--ink); }
+.map-overlap-count { fill: var(--vscode-editor-background); font-size: .23px; font-weight: bold; }
+.tile-inspector { flex-shrink: 0; max-height: 36%; overflow: auto; padding: .4rem; border-top: 1px solid var(--ink); }
+.tile-inspector > button { display: block; width: 100%; text-align: left; margin-top: .25rem; }
