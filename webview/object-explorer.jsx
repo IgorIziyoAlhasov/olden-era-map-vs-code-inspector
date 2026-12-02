@@ -114,7 +114,7 @@ function Comparison({ response, placements, moves, width, height, close }) {
   </dialog>;
 }
 
-export function ObjectExplorer({ vscode, types, stats, roads, initialType, layoutName, version, catalogue, canEdit, canMove, moves, setMoves, removed, removing, removeMatches }) {
+export function ObjectExplorer({ vscode, types, stats, roads, surface, initialType, layoutName, version, catalogue, canEdit, canMove, moves, setMoves, removed, removing, removeMatches }) {
   const [filters, setFilters] = useState({
     sid: initialType, category: '', search: '', field: '', sort: '', page: 0,
   });
@@ -259,7 +259,7 @@ export function ObjectExplorer({ vscode, types, stats, roads, initialType, layou
             </button>)}
           </div>}
         </aside>
-        <MapPreview roads={roads} width={stats.sizeX} height={stats.sizeZ} response={preview} allResponse={allPreview} version={version} catalogue={catalogue}
+        <MapPreview roads={roads} surface={surface} width={stats.sizeX} height={stats.sizeZ} response={preview} allResponse={allPreview} version={version} catalogue={catalogue}
           selection={selection} checked={checked} moves={moves} applyMove={applyMove} canMove={canMove} tileTarget={tileTarget} onTileCount={setTileCount}
           onTile={(tile, count) => { setTileCount(tile ? count : null); if (tile) { setInspectorOpen(true); setInspectorTab(count === 1 ? "object" : "tile"); } else setInspectorOpen(false); }}
           onSelect={(row, element, additive, keepTile) => {

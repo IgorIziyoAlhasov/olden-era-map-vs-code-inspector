@@ -1,3 +1,4 @@
+import { riverPaths, surfaceFillPaths } from '../src/surface-layers.js';
 import { objectTileFlags } from '../src/tile-traversability.js';
 import { roadMaterial, roadPaths } from '../src/roads.js';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
@@ -12,7 +13,16 @@ import { spatialIndex, cells, footprint, placementKey } from '../src/spatial-ind
 const empty = [];
 const samePlacement = (a, b) => Boolean(a && b && a.groupIndex === b.groupIndex && a.index === b.index);
 
-export function MapPreview({ width, height, roads = empty, response, allResponse, version, catalogue, selection, checked, canMove, moves, applyMove, onSelect, tileTarget, onTile, onTileCount }) {
+export function MapPreview({ width, height, roads = empty, surface, response, allResponse, version, catalogue, selection, checked, canMove, moves, applyMove, onSelect, tileTarget, onTile, onTileCount }) {
+  const [showRivers, setShowRivers] = useState(true);
+  const [showTerrain, setShowTerrain] = useState(false);
+  const riverTiles = useMemo(() => new Map((surface?.rivers ?? empty).map(row => [row[0], row])), [surface]);
+  const riverGeometry = useMemo(() => showRivers && surface?.rivers?.length
+    ? riverPaths(surface.rivers, width, height) : null, [surface, width, height, showRivers]);
+  const terrainGeometry = useMemo(() => showTerrain
+    ? surfaceFillPaths(surface?.terrain, width, height) : empty, [surface, width, height, showTerrain]);
+  const waterGeometry = useMemo(() => showTerrain
+    ? surfaceFillPaths(surface?.water, width, height) : empty, [surface, width, height, showTerrain]);
   const [showTraversal, setShowTraversal] = useState(false);
   const [showRoads, setShowRoads] = useState(true);
   const roadTiles = useMemo(() => new Map(roads), [roads]);
@@ -75,6 +85,7 @@ export function MapPreview({ width, height, roads = empty, response, allResponse
     return glyphs;
   }, [visible, width, height, bounds, view.zoom]);
   const checkedTiles = effective.filter(row => checked.has(placementKey(row))).flatMap(cells);
+  const activeRiver = activeTile && riverTiles.get(activeTile.node);
   const tileFlags = activeTile ? traversal.get(activeTile.node) ?? 0 : 0;
   const hasTraversal = Boolean(catalogue && catalogue.version === version);
   const stack = activeTile ? tiles.get(activeTile.node) ?? empty : empty;
@@ -211,6 +222,10 @@ export function MapPreview({ width, height, roads = empty, response, allResponse
     <div className="pane-heading map-heading"><h2><Icon name="controls/compass" />Map preview</h2>
       <span>{width} × {height} · Level 0</span></div>
     <div className="map-toolbar">
+      <button type="button" aria-pressed={showTerrain} disabled={!surface?.terrain && !surface?.water}
+        onClick={() => setShowTerrain(value => !value)}>Terrain</button>
+      <button type="button" aria-pressed={showRivers && riverTiles.size > 0} disabled={!riverTiles.size}
+        onClick={() => setShowRivers(value => !value)}>Rivers</button>
       <button type="button" aria-pressed={showRoads} disabled={!roads.length}
         onClick={() => setShowRoads(value => !value)}>Roads</button>
       <button type="button" aria-pressed={showTraversal && hasTraversal} disabled={!hasTraversal}
@@ -275,7 +290,15 @@ export function MapPreview({ width, height, roads = empty, response, allResponse
           </pattern>
         </defs>
         <rect width={width} height={height} className="map-ground" />
+        <g pointerEvents="none" aria-hidden="true">
+          {terrainGeometry.map(([code, d]) => <path key={code} d={d} className={`terrain-fill terrain-${code}`} />)}
+          {waterGeometry.map(([code, d]) => <path key={code} d={d} className={code === 6 ? 'water-fill lava-fill' : 'water-fill'} />)}
+        </g>
         <rect width={width} height={height} fill="url(#map-grid)" />
+        {riverGeometry && <g className="map-rivers" aria-hidden="true">
+          <path d={riverGeometry.water} />
+          <path className="map-waterfalls" d={riverGeometry.falls} />
+        </g>}
         {roadGeometry && <g className="map-roads" aria-hidden="true">
           {Object.entries(roadGeometry).map(([material, path]) => path &&
             <path key={material} className={`map-road-${material}`} d={path} />)}
@@ -303,6 +326,11 @@ export function MapPreview({ width, height, roads = empty, response, allResponse
       if (event.key === 'Escape') { setActiveTile(null); setHovered(null); onTile(null, 0); onSelect(null, svg.current); svg.current?.focus(); }
     }}>
       <div className="pane-heading"><strong>Tile ({activeTile.x}, {activeTile.z}) · Node {activeTile.node} · Level 0</strong></div>
+      {Number.isSafeInteger(surface?.terrain?.[activeTile.node]) && <p>Terrain ID {surface.terrain[activeTile.node]}</p>}
+      {surface?.water?.[activeTile.node] > 0 && <p>Water ID {surface.water[activeTile.node]}</p>}
+      {Number.isSafeInteger(surface?.elevation?.[activeTile.node]) && <p>Elevation {surface.elevation[activeTile.node]}</p>}
+      {surface?.climbs?.[activeTile.node] > 0 && <p>Climb code {surface.climbs[activeTile.node]}</p>}
+      {activeRiver && <p>{activeRiver[2] ? 'River with waterfall' : 'River'}</p>}
       {roadTiles.has(activeTile.node) && <p>Road: {roadMaterial(roadTiles.get(activeTile.node))}
         {' · ID '}{roadTiles.get(activeTile.node)}</p>}
       {hasTraversal && <p>Object traversal · {tileFlags === 3 ? 'Blocked and interaction markers overlap'

@@ -90,7 +90,7 @@ function Inspector() {
         vscode.postMessage({ type: 'setLayout', layout: next });
       }}>{Object.entries(layouts).map(([key, label]) => <option key={key} value={key}>{label}</option>)}</select></label>
     </nav>
-    {view === 'Objects' && <ObjectExplorer key={initialType} vscode={vscode} layoutName={layout} version={summary.version} catalogue={catalogue} canEdit={summary.capabilities?.save ?? false} canMove={summary.capabilities?.move ?? false} types={types} stats={stats} roads={summary.roads} moves={moves} setMoves={setMoves} removed={removed} removing={removing} removeMatches={removeMatches} initialType={initialType} />}
+    {view === 'Objects' && <ObjectExplorer key={initialType} vscode={vscode} layoutName={layout} version={summary.version} catalogue={catalogue} canEdit={summary.capabilities?.save ?? false} canMove={summary.capabilities?.move ?? false} types={types} stats={stats} roads={summary.roads} surface={summary.surface} moves={moves} setMoves={setMoves} removed={removed} removing={removing} removeMatches={removeMatches} initialType={initialType} />}
     {view === 'Scenario' && <section aria-label="Scenario data">{[
       ['Player spawns and faction settings', summary.scenario.spawns],
       ['Restrictions', summary.scenario.restrictions],

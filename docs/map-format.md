@@ -151,3 +151,14 @@ the occupied columns without changing its solid rectangle. That projection
 is used for other mirrored templates, whose asymmetric cases remain
 unverified. Rotation follows the existing fixed footprint behavior.
 Terrain, water, elevation, and hero pathfinding are outside this layer.
+
+### Rivers and surface layers
+
+The editor fixture has 26 river nodes in the sparse adventure `rivers` table.
+Each node has a row-major index, direction mask and optional waterfall flag.
+The observed bend and endpoints establish bits 1 east, 2 west, 4 north and
+8 south. The preview draws each indicated half-segment, with roads above
+rivers so bridge crossings remain visible. River membership is independent
+of the dense standing-water layer. The optional Terrain view colors the
+terrain and standing-water IDs. Elevation and climb codes are available in
+the Tile tab. These layers read existing map data for display.
