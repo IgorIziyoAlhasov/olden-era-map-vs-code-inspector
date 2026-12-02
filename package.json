@@ -21,7 +21,7 @@
   },
   "displayName": "Olden Era Map Inspector",
   "description": "Inspect, search, and edit placements on Heroes of Might & Magic: Olden Era maps.",
-  "publisher": "olden-era-map-inspector",
+  "publisher": "rurouni-akira-kenshin-yuki",
   "main": "./src/extension.cjs",
   "categories": [
     "Other"
