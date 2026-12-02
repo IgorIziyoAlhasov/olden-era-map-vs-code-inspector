@@ -426,3 +426,7 @@ body:not(.vscode-high-contrast, .vscode-high-contrast-light) [data-layout="wayfa
   .map-rivers { stroke: LinkText; }
   .map-waterfalls { stroke: CanvasText; }
 }
+
+.floating-inspector[data-docked="true"] { position: static; z-index: auto; box-shadow: none; }
+.floating-inspector[data-docked="true"] .floating-inspector-title { cursor: default; touch-action: auto; }
+.floating-inspector-title { flex: none; flex-wrap: wrap; }

@@ -129,6 +129,12 @@ export function ObjectExplorer({ vscode, types, stats, roads, surface, initialTy
   const [showCategories, setShowCategories] = useState(true);
   const [selection, setSelection] = useState(null);
   const [inspectorOpen, setInspectorOpen] = useState(false);
+  const [docked, setDocked] = useState(() => vscode.getState()?.inspectorDocked === true);
+  function toggleDock() {
+    const next = !docked;
+    setDocked(next);
+    vscode.setState({ ...vscode.getState(), inspectorDocked: next });
+  }
   const [inspectorTab, setInspectorTab] = useState('object');
   const [tileCount, setTileCount] = useState(null);
   const [tileTarget, setTileTarget] = useState(null);
@@ -137,8 +143,10 @@ export function ObjectExplorer({ vscode, types, stats, roads, surface, initialTy
   const drag = useRef(null);
   const selectedButton = useRef(null);
   const wide = useMediaQuery('(width >= 980px)');
+  const narrow = useMediaQuery('(width < 760px)');
   const listBelow = wide && (layoutName === 'wayfarer' || (layoutName === 'cartographer' && listExpanded));
-  const detailsBelow = false;
+  const detailsBelow = inspectorOpen && docked &&
+    (narrow || (wide && ['arcane', 'ledger'].includes(layoutName)));
   const splitTarget = listBelow ? 'map-object-list' : 'object-details';
   function resize(share) {
     setDetailsShare(Math.min(70, Math.max(25, share)));
@@ -334,8 +342,8 @@ export function ObjectExplorer({ vscode, types, stats, roads, surface, initialTy
               event.preventDefault();
               resize(sizes[event.key]);
             }} />}
-      </div>
-      <FloatingInspector vscode={vscode} open={inspectorOpen} tab={inspectorTab} setTab={setInspectorTab}
+        <FloatingInspector vscode={vscode} open={inspectorOpen} docked={docked} toggleDock={toggleDock}
+          tab={inspectorTab} setTab={setInspectorTab}
         tileCount={tileCount} tileRef={setTileTarget} close={closeDetails}>
         {selection ? <>
             <div className="pane-scroll detail-content" key={`${selection.groupIndex}:${selection.index}`}
@@ -372,6 +380,7 @@ export function ObjectExplorer({ vscode, types, stats, roads, surface, initialTy
           </>}
             </div>
         </> : <p>Select an object to inspect its properties.</p>}
-      </FloatingInspector>
+        </FloatingInspector>
+      </div>
   </section>;
 }
