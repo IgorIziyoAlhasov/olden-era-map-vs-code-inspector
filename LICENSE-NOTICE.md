@@ -1,10 +1,10 @@
 # Licensing and credits
 
-Olden Era Map Inspector is an independent fan-made tool. The project is shared without charge for community use. Its purpose is to help map makers inspect and edit maps, and it is not offered for sale or commercial gain.
+Olden Era Map Inspector is an independent fan-made tool. The official extension is available free of charge to help map makers inspect and edit maps.
 
 The project maintainer claims no ownership of third-party code, documentation, game names, trademarks, maps, or assets referenced by this project. Rights in those materials remain with their respective owners. References acknowledge the work that informed development and do not imply endorsement. Third-party materials remain subject to their own terms.
 
-This notice records attribution and the project's distribution intent. It does not grant a license to the project's own source code or impose new terms on third-party work.
+The [MIT License](LICENSE) covers the project's original source code and documentation. Game assets, trademarks, and other third-party materials remain subject to their respective terms.
 
 ## Research and development references
 

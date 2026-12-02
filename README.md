@@ -71,4 +71,9 @@ Set `OLDEN_ERA_PREVIEW_FIXTURES` to the folder containing `empty.96x64(1).map` t
 
 ## Licensing and credits
 
-See [Licensing and credits](LICENSE-NOTICE.md) for project intent and upstream references, and [AGENTS.md](AGENTS.md) for contributor guidance.
+The project source code is available under the [MIT License](LICENSE).
+See [Licensing and credits](LICENSE-NOTICE.md) for upstream references and third-party materials.
+
+Contributions are welcome. Open a [GitHub issue](https://github.com/IgorIziyoAlhasov/olden-era-map-vs-code-inspector/issues)
+to report a problem or discuss a change, or send a pull request. See
+[AGENTS.md](AGENTS.md) for development and test guidance.

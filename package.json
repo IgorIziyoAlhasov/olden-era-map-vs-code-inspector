@@ -70,5 +70,6 @@
     "map inspector",
     "map editor",
     "Heroes of Might and Magic"
-  ]
+  ],
+  "license": "MIT"
 }
