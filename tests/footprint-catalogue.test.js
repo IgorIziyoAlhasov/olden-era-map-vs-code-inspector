@@ -11,10 +11,14 @@ test('local template import distinguishes covered, interaction and empty cells a
   try {
     await writeFile(join(folder, 'objects.json'), JSON.stringify([
       {sid: 'fixture', sizeX: 3, sizeZ: 2, pivotX: 1, pivotZ: 0, nodes: [0,1,1,2,0,1]},
-      {sid: 'clutter'}, {sid: 'bad', sizeX: 2, nodes: [1]},
+      {sid: 'bad', sizeX: 2, nodes: [1]},
     ]));
+    await writeFile(join(folder, '1_environments.json'), JSON.stringify({array: [
+      {id: 'clutter'}, {id: 'wrapped', sizeX: 2, nodes: [1, 1]},
+    ]}));
     const catalogue = await importFootprints(folder, '0.80.47');
     expect(catalogue.rejected).toHaveLength(1);
+    expect(footprint({sid: 'wrapped', template: catalogue.entries.wrapped})).toEqual([[0, 0], [1, 0]]);
     const row = {sid: 'fixture', x: 4, z: 4, template: catalogue.entries.fixture};
     expect(cells(row)).toEqual([{x:4,z:4},{x:5,z:4},{x:5,z:3}]);
     expect(spatialIndex([row], 10, 10).has(33)).toBe(false);

@@ -12,9 +12,10 @@ export async function importFootprints(directory, version) {
     const path = join(directory, file.name);
     if ((await stat(path)).size > 16 * 1024 * 1024) throw new Error('Object definition file too large.');
     const parsed = JSON.parse((await readFile(path, 'utf8')).replace(/^\uFEFF/, ''));
-    if (!Array.isArray(parsed)) throw new Error('Expected an array in ' + file.name);
-    definitions.push(...parsed);
-    if (definitions.length > 10000) throw new Error('Too many object definitions.');
+    const rows = Array.isArray(parsed) ? parsed : parsed?.array;
+    if (!Array.isArray(rows)) throw new Error('Expected an object definition array in ' + file.name);
+    if (definitions.length + rows.length > 10000) throw new Error('Too many object definitions.');
+    definitions.push(...rows);
   }
   const { entries, rejected } = catalogueFromDefinitions(definitions);
   if (!Object.keys(entries).length) throw new Error('No valid object definitions found.');
