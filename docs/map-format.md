@@ -129,3 +129,14 @@ orientation changes as in the supplied examples. Conflicting or malformed
 definitions are rejected. The five screenshot-derived entries apply only to
 0.80.47; other versions require matching local definitions. This is not a
 passability or interaction overlay.
+
+### Surface roads
+
+The supplied 96×64 format 0.80.47 editor fixture has 60 surface road cells
+with ID 2. Their positions include bridge crossings and diagonal steps. The
+preview uses one road ID per row-major tile. IDs 1 and 2 are documented as dirt
+and stone by the [Map Editor JSON Tool](https://github.com/mimiasei/map-editor-json-tool/blob/d83a71773dda2cc6fd26c5a49d66a13cb689292c/src/components/map-grid/MapGridMinimap.tsx).
+Other positive IDs use a distinct fallback style. Connections are inferred
+from neighboring occupied tiles, with diagonals suppressed where a
+cardinal route already connects the corner. This preview does not decode
+the game's road art or change the road layer on save.

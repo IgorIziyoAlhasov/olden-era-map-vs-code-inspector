@@ -1,3 +1,4 @@
+import { roadMaterial, roadPaths } from '../src/roads.js';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { mapCursor, placementCursor } from './map-cursors.js';
 import { createPortal } from 'react-dom';
@@ -10,7 +11,11 @@ import { spatialIndex, cells, footprint, placementKey } from '../src/spatial-ind
 const empty = [];
 const samePlacement = (a, b) => Boolean(a && b && a.groupIndex === b.groupIndex && a.index === b.index);
 
-export function MapPreview({ width, height, response, allResponse, version, catalogue, selection, checked, canMove, moves, applyMove, onSelect, tileTarget, onTile, onTileCount }) {
+export function MapPreview({ width, height, roads = empty, response, allResponse, version, catalogue, selection, checked, canMove, moves, applyMove, onSelect, tileTarget, onTile, onTileCount }) {
+  const [showRoads, setShowRoads] = useState(true);
+  const roadTiles = useMemo(() => new Map(roads), [roads]);
+  const roadGeometry = useMemo(() => showRoads ? roadPaths(roads, width, height) : null,
+    [roads, width, height, showRoads]);
   const [activeTile, setActiveTile] = useState(null);
   const [viewport, setViewport] = useState({ width: 0, height: 0 });
   const [badges, setBadges] = useState(true);
@@ -191,6 +196,8 @@ export function MapPreview({ width, height, response, allResponse, version, cata
     <div className="pane-heading map-heading"><h2><Icon name="controls/compass" />Map preview</h2>
       <span>{width} × {height} · Level 0</span></div>
     <div className="map-toolbar">
+      <button type="button" aria-pressed={showRoads} disabled={!roads.length}
+        onClick={() => setShowRoads(value => !value)}>Roads</button>
       <button type="button" aria-label="Zoom in" title="Zoom in" onClick={() => zoom(1.5)} disabled={!!response?.error}><Icon name="controls/zoom-in" /></button>
       <button type="button" aria-label="Zoom out" title="Zoom out" onClick={() => zoom(1 / 1.5)} disabled={!!response?.error}><Icon name="controls/zoom-out" /></button>
       <button type="button" aria-label="Fit map" title="Fit map" onClick={() => setCamera(null)}><Icon name="controls/fit-map" /></button>
@@ -248,6 +255,10 @@ export function MapPreview({ width, height, response, allResponse, version, cata
         </defs>
         <rect width={width} height={height} className="map-ground" />
         <rect width={width} height={height} fill="url(#map-grid)" />
+        {roadGeometry && <g className="map-roads" aria-hidden="true">
+          {Object.entries(roadGeometry).map(([material, path]) => path &&
+            <path key={material} className={`map-road-${material}`} d={path} />)}
+        </g>}
         <path className="map-footprints" d={pathFor(visible.filter(footprint).flatMap(cells))} />
         {!visibleGlyphs.length && <path className="map-markers" d={markers} />}
         {checkedTiles.length > 0 && <path className="map-checked" d={checkedTiles.map(row =>
@@ -267,6 +278,8 @@ export function MapPreview({ width, height, response, allResponse, version, cata
       if (event.key === 'Escape') { setActiveTile(null); setHovered(null); onTile(null, 0); onSelect(null, svg.current); svg.current?.focus(); }
     }}>
       <div className="pane-heading"><strong>Tile ({activeTile.x}, {activeTile.z}) · Node {activeTile.node} · Level 0</strong></div>
+      {roadTiles.has(activeTile.node) && <p>Road: {roadMaterial(roadTiles.get(activeTile.node))}
+        {' · ID '}{roadTiles.get(activeTile.node)}</p>}
       <p>{allResponse?.result ? `${stack.filter(row => matching.has(placementKey(row))).length} matching / ${stack.length} known objects` : allResponse?.error ? "Full tile membership unavailable" : "Loading all tile objects…"}</p>
       {!stack.length && <p>No known objects at this tile.</p>}
       {stack.map(row => <button type="button" key={placementKey(row)} aria-pressed={samePlacement(row, selection)}

@@ -390,3 +390,11 @@ body:not(.vscode-high-contrast, .vscode-high-contrast-light) [data-layout="wayfa
 .resize-nw { top: -4px; left: -4px; cursor: nwse-resize; }
 .resize-se { bottom: -4px; right: -4px; cursor: nwse-resize; }
 .resize-sw { bottom: -4px; left: -4px; cursor: nesw-resize; }
+
+.map-roads { fill: none; stroke-width: .23; stroke-linecap: round; pointer-events: none; }
+.map-road-dirt { stroke: #bf8652; }
+.map-road-stone { stroke: var(--muted); }
+.map-road-unknown { stroke: var(--gold); }
+@media (forced-colors: active) {
+  .map-road-dirt, .map-road-stone, .map-road-unknown { stroke: CanvasText; }
+}

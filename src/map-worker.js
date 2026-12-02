@@ -1,4 +1,5 @@
 import { parentPort, workerData } from 'node:worker_threads';
+import { surfaceRoads } from './roads.js';
 import { editCapabilities } from './edit-capabilities.js';
 import { buildEditedMap } from './map-edit.js';
 import { parseMapFile } from './parser.js';
@@ -20,6 +21,7 @@ try {
       },
       sections: sections.map(({ name, start, end }) => ({ name, start, end })),
       warnings, types: explorer.types,
+      roads: surfaceRoads(adventure.roadsMap, stats.sizeX, stats.sizeZ),
       scenario: {
         spawns: scenario.spawns,
         restrictions: scenario.banInfoData,
