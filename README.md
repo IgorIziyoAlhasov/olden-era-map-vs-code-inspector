@@ -1,15 +1,15 @@
 # Olden Era Map Inspector
 
-A read-only VS Code editor for Heroes of Might & Magic: Olden Era maps.
+A VS Code inspector and placement editor for Heroes of Might & Magic: Olden Era maps.
 Inspect searchable placements, object details, scenario settings, and a 2D surface preview. VS Code 1.100 or newer is required.
 
-## First public release · v0.6.5
+## Releases
 
-[Download the installable VSIX](https://github.com/IgorIziyoAlhasov/olden-era-map-vs-code-inspector/raw/main/downloads/olden-era-map-inspector-0.6.5.vsix).
+[Download the first public release, v0.6.5](https://github.com/IgorIziyoAlhasov/olden-era-map-vs-code-inspector/raw/main/downloads/olden-era-map-inspector-0.6.5.vsix).
 
-The inspector includes five layouts, map rulers and themed map cursors, cross-page
-selection and comparison, bulk removal, and staged placement edits for map format
-0.82.08. Save edited copy writes to a new file.
+See the [changelog](CHANGELOG.md) for changes in 0.7.0. The current source
+supports staged placement edits for formats 0.80.47 and 0.82.08.
+**Save edited copy** writes a new file.
 
 ## Install and open a map
 
@@ -33,10 +33,14 @@ Other. On dense or zoomed-out views the map uses compact markers.
 ## 2D preview
 
 Open **Objects → 2D preview**. Drag or use the arrow keys to pan, use the
-toolbar to zoom or fit, and click a marked tile to inspect its placement.
-Click a tile again to cycle through overlapping placements. Search and type
-filters apply to the full surface preview. Switching between the list and
-preview preserves the current selection. X increases rightward and Z upward.
+toolbar to zoom or fit, and click a tile to inspect its data and overlapping objects.
+Use **Dock** and **Float** in the Inspector title bar to switch between the
+classic position for your layout and a movable window. Search and type filters
+apply to object markers. X increases rightward and Z upward.
+
+Use the preview toolbar to toggle Terrain, Rivers, Roads and Object Traversal.
+For additional footprints and traversal markers, select **Import footprint catalogue…**
+and choose the extracted game data folder `DB/map/objects` with the matching version.
 
 ## Development
 

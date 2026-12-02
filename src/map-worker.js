@@ -1,4 +1,7 @@
 import { parentPort, workerData } from 'node:worker_threads';
+import { surfaceLayers } from './surface-layers.js';
+import { surfaceRoads } from './roads.js';
+import { editCapabilities } from './edit-capabilities.js';
 import { buildEditedMap } from './map-edit.js';
 import { parseMapFile } from './parser.js';
 import { indexPlacementProperties } from './object-properties.js';
@@ -11,7 +14,7 @@ try {
   const explorer = createObjectExplorer(objects, stats);
   parentPort.postMessage({
     summary: {
-      version, fileMapName: adventure.fileMapName, name: adventure.mapName,
+      version, capabilities: editCapabilities(map), fileMapName: adventure.fileMapName, name: adventure.mapName,
       description: adventure.mapDesc, mode: scenario.gameMode,
       stats: {
         players: stats.players, sizeX: stats.sizeX, sizeZ: stats.sizeZ,
@@ -19,6 +22,8 @@ try {
       },
       sections: sections.map(({ name, start, end }) => ({ name, start, end })),
       warnings, types: explorer.types,
+      roads: surfaceRoads(adventure.roadsMap, stats.sizeX, stats.sizeZ),
+      surface: surfaceLayers(adventure, stats.sizeX, stats.sizeZ),
       scenario: {
         spawns: scenario.spawns,
         restrictions: scenario.banInfoData,

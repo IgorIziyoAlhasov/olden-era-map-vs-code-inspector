@@ -41,7 +41,7 @@ export function createObjectExplorer(objects, stats = {}) {
         rows.push({
           x: row.node % sizeX,
           z: Math.floor(row.node / sizeX),
-          id: row.id, sid: row.sid, groupIndex: row.groupIndex, index: row.index,
+          id: row.id, sid: row.sid, level: row.level, rotation: row.rotation, groupIndex: row.groupIndex, index: row.index,
         });
       }
       return rows;

@@ -363,3 +363,70 @@ body:not(.vscode-high-contrast, .vscode-high-contrast-light) [data-layout="wayfa
 .ruler-x span { top: 0; transform: translateX(-50%); border-bottom: 2px solid var(--trim); }
 .ruler-z span { right: 0; transform: translateY(-50%); border-right: 2px solid var(--trim); }
 .map-ruler .ruler-active { z-index: 1; background: var(--active); color: var(--ink); font-weight: bold; border-color: var(--gold); }
+.map-footprints { fill: var(--ink); opacity: .12; pointer-events: none; }
+.map-overlap-badge { fill: var(--ink); }
+.map-overlap-count { fill: var(--vscode-editor-background); font-size: .23px; font-weight: bold; }
+.tile-inspector { flex-shrink: 0; max-height: 36%; overflow: auto; padding: .4rem; border-top: 1px solid var(--ink); }
+.tile-inspector > button { display: block; width: 100%; text-align: left; margin-top: .25rem; }
+
+.floating-inspector { position: fixed; z-index: 30; display: flex; flex-direction: column; box-sizing: border-box; background: var(--surface); color: var(--ink); border: 1px solid var(--trim); border-radius: 8px; box-shadow: 0 8px 22px #0006; }
+.floating-inspector[hidden], .floating-inspector [hidden] { display: none !important; }
+.floating-inspector-title { display: flex; align-items: center; gap: .3rem; padding: .4rem; cursor: grab; touch-action: none; border-bottom: 1px solid var(--trim); }
+.floating-inspector-title strong { flex: 1; }
+.floating-inspector-title button { cursor: pointer; }
+.floating-inspector-body { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+.floating-inspector-body[data-vertical="true"] { flex-direction: row; }
+.floating-inspector-tabs { display: flex; gap: .3rem; padding: .4rem; }
+[data-vertical="true"] .floating-inspector-tabs { flex-direction: column; }
+.floating-inspector-content { flex: 1; min-height: 0; min-width: 0; overflow: auto; padding: .4rem; }
+.floating-inspector-content .tile-inspector { max-height: none; overflow: visible; border: 0; }
+.inspector-resize { position: absolute; touch-action: none; z-index: 1; }
+.resize-n,.resize-s { height: 8px; left: 8px; right: 8px; cursor: ns-resize; }
+.resize-n { top: -4px; } .resize-s { bottom: -4px; }
+.resize-e,.resize-w { width: 8px; top: 8px; bottom: 8px; cursor: ew-resize; }
+.resize-e { right: -4px; } .resize-w { left: -4px; }
+.resize-ne,.resize-nw,.resize-se,.resize-sw { width: 12px; height: 12px; }
+.resize-ne { top: -4px; right: -4px; cursor: nesw-resize; }
+.resize-nw { top: -4px; left: -4px; cursor: nwse-resize; }
+.resize-se { bottom: -4px; right: -4px; cursor: nwse-resize; }
+.resize-sw { bottom: -4px; left: -4px; cursor: nesw-resize; }
+
+.map-roads { fill: none; stroke-width: .23; stroke-linecap: round; pointer-events: none; }
+.map-road-dirt { stroke: #bf8652; }
+.map-road-stone { stroke: var(--muted); }
+.map-road-unknown { stroke: var(--gold); }
+@media (forced-colors: active) {
+  .map-road-dirt, .map-road-stone, .map-road-unknown { stroke: CanvasText; }
+}
+
+.map-traversal { pointer-events: none; }
+.map-traversal-blocked { fill: #e35d5d; fill-opacity: .45; }
+.map-traversal-interaction { fill: none; stroke: #52dcb4; stroke-width: .09; stroke-dasharray: .19 .08; }
+.map-traversal-legend { display: inline-flex; gap: .65rem; }
+.map-traversal-legend span::before { content: ''; display: inline-block; width: .7em; height: .7em; margin-inline-end: .25em; }
+.map-traversal-legend span:first-child::before { background: #e35d5d; }
+.map-traversal-legend span:last-child::before { border: 1px dashed #52dcb4; }
+@media (forced-colors: active) {
+  .map-traversal-blocked { fill: Mark; }
+  .map-traversal-interaction { stroke: CanvasText; }
+  .map-traversal-legend span:first-child::before { background: Mark; }
+  .map-traversal-legend span:last-child::before { border-color: CanvasText; }
+}
+
+.terrain-fill { fill: var(--trim); fill-opacity: .34; }
+.terrain-1 { fill: #5e9f4e; } .terrain-2 { fill: #caa369; }
+.terrain-3 { fill: #805a8c; } .terrain-4 { fill: #d1e9f2; }
+.terrain-5 { fill: #ae7142; } .terrain-6 { fill: #a05241; }
+.terrain-7 { fill: #9c7959; }
+.water-fill { fill: #287da9; fill-opacity: .6; }
+.lava-fill { fill: #c66334; }
+.map-rivers { fill: none; stroke: #53c9ec; stroke-width: .29; stroke-linecap: round; pointer-events: none; }
+.map-waterfalls { stroke: #e1faff; stroke-width: .12; }
+@media (forced-colors: active) {
+  .map-rivers { stroke: LinkText; }
+  .map-waterfalls { stroke: CanvasText; }
+}
+
+.floating-inspector[data-docked="true"] { position: static; z-index: auto; box-shadow: none; }
+.floating-inspector[data-docked="true"] .floating-inspector-title { cursor: default; touch-action: auto; }
+.floating-inspector-title { flex: none; flex-wrap: wrap; }

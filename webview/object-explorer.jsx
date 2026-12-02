@@ -2,6 +2,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import { decodePlacementOrientation } from '../src/placement-orientation.js';
 import { categories, objectCategory } from '../src/object-categories.js';
 import { Icon, markerIcon } from './icons.jsx';
+import { FloatingInspector } from './floating-inspector.jsx';
 import { MapPreview } from './map-preview.jsx';
 
 let nextToken = 0;
@@ -113,7 +114,7 @@ function Comparison({ response, placements, moves, width, height, close }) {
   </dialog>;
 }
 
-export function ObjectExplorer({ vscode, types, stats, initialType, layoutName, canEdit, moves, setMoves, removed, removing, removeMatches }) {
+export function ObjectExplorer({ vscode, types, stats, roads, surface, initialType, layoutName, version, catalogue, canEdit, canMove, moves, setMoves, removed, removing, removeMatches }) {
   const [filters, setFilters] = useState({
     sid: initialType, category: '', search: '', field: '', sort: '', page: 0,
   });
@@ -127,26 +128,38 @@ export function ObjectExplorer({ vscode, types, stats, initialType, layoutName, 
   const [listExpanded, setListExpanded] = useState(false);
   const [showCategories, setShowCategories] = useState(true);
   const [selection, setSelection] = useState(null);
+  const [inspectorOpen, setInspectorOpen] = useState(false);
+  const [docked, setDocked] = useState(() => vscode.getState()?.inspectorDocked === true);
+  function toggleDock() {
+    const next = !docked;
+    setDocked(next);
+    vscode.setState({ ...vscode.getState(), inspectorDocked: next });
+  }
+  const [inspectorTab, setInspectorTab] = useState('object');
+  const [tileCount, setTileCount] = useState(null);
+  const [tileTarget, setTileTarget] = useState(null);
   const [detailsShare, setDetailsShare] = useState(42);
   const layout = useRef(null);
   const drag = useRef(null);
   const selectedButton = useRef(null);
-  const narrow = useMediaQuery('(width < 760px)');
   const wide = useMediaQuery('(width >= 980px)');
+  const narrow = useMediaQuery('(width < 760px)');
   const listBelow = wide && (layoutName === 'wayfarer' || (layoutName === 'cartographer' && listExpanded));
-  const detailsBelow = Boolean(selection) && (narrow || (wide && ['arcane', 'ledger'].includes(layoutName)));
+  const detailsBelow = inspectorOpen && docked &&
+    (narrow || (wide && ['arcane', 'ledger'].includes(layoutName)));
   const splitTarget = listBelow ? 'map-object-list' : 'object-details';
   function resize(share) {
     setDetailsShare(Math.min(70, Math.max(25, share)));
   }
   function closeDetails() {
     selectedButton.current?.focus({ preventScroll: true });
-    setSelection(null);
+    setInspectorOpen(false);
   }
   const working = { removed: [...removed.keys()], edits: [...moves.values()].filter(edit => edit.node !== undefined) };
   const page = useRequest(vscode, 'query', { ...filters, ...working }, 150);
   const { sid, search, field, category } = filters;
   const preview = useRequest(vscode, 'preview', { sid, search, field, category, ...working }, 150);
+  const allPreview = useRequest(vscode, 'preview', working, 150);
   const detail = useRequest(vscode, 'detail', selection && {
     groupIndex: selection.groupIndex, index: selection.index,
   });
@@ -200,6 +213,7 @@ export function ObjectExplorer({ vscode, types, stats, initialType, layoutName, 
     const additive = event.ctrlKey || event.metaKey;
     setCheckedRow(row, additive ? undefined : true, additive);
     setSelection({ groupIndex: row.groupIndex, index: row.index });
+    setInspectorOpen(true); setInspectorTab("object");
   }
   return <section className="object-explorer" data-compact-map={showMap} aria-label="Object Explorer">
     <div className="filters">
@@ -225,6 +239,11 @@ export function ObjectExplorer({ vscode, types, stats, initialType, layoutName, 
         setShowMap(value => !value);
       }}>2D preview</button>
     </div>
+    <div className="footprint-controls">
+      <button type="button" onClick={() => vscode.postMessage({type: 'importFootprints'})}>Import footprint catalogue…</button>
+      {catalogue && <button type="button" onClick={() => vscode.postMessage({type: 'clearFootprints'})}>Clear imported catalogue</button>}
+      <span>{catalogue ? Object.keys(catalogue.entries).length + ' definitions · ' + catalogue.version : version === '0.80.47' ? '5 built-in verified footprints' : 'No version-matched catalogue'}</span>
+    </div>
     {comparison && <Comparison response={compared} placements={comparison} moves={moves}
       width={sizeX} height={sizeZ} close={() => setComparison(null)} />}
     {canEdit && result?.total > 0 && (sid || category || search.trim()) &&
@@ -248,12 +267,14 @@ export function ObjectExplorer({ vscode, types, stats, initialType, layoutName, 
             </button>)}
           </div>}
         </aside>
-        <MapPreview width={stats.sizeX} height={stats.sizeZ} response={preview}
-          selection={selection} checked={checked} moves={moves} applyMove={applyMove} canMove={canEdit}
-          onSelect={(row, element, additive) => {
+        <MapPreview roads={roads} surface={surface} width={stats.sizeX} height={stats.sizeZ} response={preview} allResponse={allPreview} version={version} catalogue={catalogue}
+          selection={selection} checked={checked} moves={moves} applyMove={applyMove} canMove={canMove} tileTarget={tileTarget} onTileCount={setTileCount}
+          onTile={(tile, count) => { setTileCount(tile ? count : null); if (tile) { setInspectorOpen(true); setInspectorTab(count === 1 ? "object" : "tile"); } else setInspectorOpen(false); }}
+          onSelect={(row, element, additive, keepTile) => {
             selectedButton.current = element;
             if (additive) setCheckedRow(row);
             setSelection(row);
+            if (row) { setInspectorOpen(true); if (!keepTile) setInspectorTab("object"); }
           }} />
         <div id="map-object-list" className="results-pane object-table" data-expanded={listExpanded}>
           <div className="pane-heading">
@@ -321,12 +342,10 @@ export function ObjectExplorer({ vscode, types, stats, initialType, layoutName, 
               event.preventDefault();
               resize(sizes[event.key]);
             }} />}
-        {selection && <>
-          <aside id="object-details" aria-labelledby="object-details-title">
-            <div className="pane-heading">
-              <h2 id="object-details-title">Object details</h2>
-              <button type="button" onClick={closeDetails}><Icon name="controls/close" />Close</button>
-            </div>
+        <FloatingInspector vscode={vscode} open={inspectorOpen} docked={docked} toggleDock={toggleDock}
+          tab={inspectorTab} setTab={setInspectorTab}
+        tileCount={tileCount} tileRef={setTileTarget} close={closeDetails}>
+        {selection ? <>
             <div className="pane-scroll detail-content" key={`${selection.groupIndex}:${selection.index}`}
               tabIndex={0} role="region" aria-label="Object properties">
           {!detail && <p role="status">Loading object…</p>}
@@ -360,8 +379,8 @@ export function ObjectExplorer({ vscode, types, stats, initialType, layoutName, 
             <details><summary>Raw placement</summary><pre>{JSON.stringify(fields, null, 2)}</pre></details>
           </>}
             </div>
-          </aside>
-        </>}
+        </> : <p>Select an object to inspect its properties.</p>}
+        </FloatingInspector>
       </div>
   </section>;
 }

@@ -15,6 +15,7 @@ function display(value) {
 
 function Inspector() {
   const [result, setResult] = useState(null);
+  const [catalogue, setCatalogue] = useState(null);
   const [layout, setLayout] = useState('atlas');
   const [view, setView] = useState('Overview');
   const [moves, setMoves] = useState(() => new Map());
@@ -42,8 +43,10 @@ function Inspector() {
     function receive({ data }) {
       if (data?.type === 'snapshot') {
         setResult(data);
+        setCatalogue(data.catalogue ?? null);
         if (Object.hasOwn(layouts, data.layout)) setLayout(data.layout);
       }
+      if (data?.type === 'footprintCatalogue') setCatalogue(data.catalogue);
       if (data?.type === 'matchesRemoved') {
         setRemoved(previous => new Map([...previous, ...data.result.map(row => [row.key, row.sid])]));
       }
@@ -87,7 +90,7 @@ function Inspector() {
         vscode.postMessage({ type: 'setLayout', layout: next });
       }}>{Object.entries(layouts).map(([key, label]) => <option key={key} value={key}>{label}</option>)}</select></label>
     </nav>
-    {view === 'Objects' && <ObjectExplorer key={initialType} vscode={vscode} layoutName={layout} canEdit={summary.version === '0.82.08'} types={types} stats={stats} moves={moves} setMoves={setMoves} removed={removed} removing={removing} removeMatches={removeMatches} initialType={initialType} />}
+    {view === 'Objects' && <ObjectExplorer key={initialType} vscode={vscode} layoutName={layout} version={summary.version} catalogue={catalogue} canEdit={summary.capabilities?.save ?? false} canMove={summary.capabilities?.move ?? false} types={types} stats={stats} roads={summary.roads} surface={summary.surface} moves={moves} setMoves={setMoves} removed={removed} removing={removing} removeMatches={removeMatches} initialType={initialType} />}
     {view === 'Scenario' && <section aria-label="Scenario data">{[
       ['Player spawns and faction settings', summary.scenario.spawns],
       ['Restrictions', summary.scenario.restrictions],

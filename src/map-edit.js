@@ -1,5 +1,6 @@
 import { gzip } from 'node:zlib';
 import { isDeepStrictEqual, promisify } from 'node:util';
+import { editCapabilities } from './edit-capabilities.js';
 import { decodePlacementOrientation } from './placement-orientation.js';
 
 const compress = promisify(gzip);
@@ -125,7 +126,7 @@ function patchPlacement(map, expected, text, { groupIndex, index, rotation, mirr
 }
 
 export async function buildEditedMap(map, request, removals = []) {
-  if (map.version !== '0.82.08') throw new Error('Copy editing is supported for map format 0.82.08.');
+  if (!editCapabilities(map).save) throw new Error('Editing is unavailable for this unverified map format.');
   const source = map.sections.find(section => section.name === 'adventure');
   let text = source.raw.subarray(source.dataStart - source.start).toString('utf8');
   const expected = JSON.parse(text);

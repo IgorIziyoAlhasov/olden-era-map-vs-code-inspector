@@ -61,3 +61,23 @@ test('uses the same category filter for the list and the surface preview', async
   expect(explorer.preview({ category: 'dwellings' }).map(row => row.id)).toEqual([1]);
   expect(explorer.find({ category: 'other' }).map(row => row.id)).toEqual([3]);
 });
+
+import { editCapabilities } from '../src/edit-capabilities.js';
+test.skipIf(!process.env.OLDEN_ERA_SPATIAL_FIXTURE)('0.80.47 fixture supports move, mirror, removal and byte-preserving round trip', async () => {
+  const original = await parseMapFile(process.env.OLDEN_ERA_SPATIAL_FIXTURE);
+  expect(editCapabilities(original).move).toBe(true);
+  const mountain = original.objects.find(row => row.id === 34);
+  const mine = original.objects.find(row => row.id === 1);
+  const cactus = original.objects.find(row => row.id === 89);
+  const copy = await parseMap(await buildEditedMap(original, { edits: [
+    {groupIndex: mountain.groupIndex, index: mountain.index, node: mountain.node + 1},
+    {groupIndex: mine.groupIndex, index: mine.index, rotation: 0, mirrored: false},
+  ] }, [cactus]));
+  expect(copy.objects.find(row => row.id === 34).node).toBe(mountain.node + 1);
+  expect(copy.objects.find(row => row.id === 1).rotation).toBe(0);
+  expect(copy.objects.some(row => row.id === 89)).toBe(false);
+  expect(copy.adventure.objectsProperties).toEqual(original.adventure.objectsProperties);
+  const unchanged = map => map.sections.filter(section => section.name !== 'adventure').map(section => section.raw);
+  expect(unchanged(copy)).toEqual(unchanged(original));
+  expect(editCapabilities({...original, version: '9.99.99'}).save).toBe(false);
+});

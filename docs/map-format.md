@@ -95,3 +95,70 @@ the fixture-backed random-squad placement category.
 
 - [STDU map container and property handling](https://github.com/IgorIziyoAlhasov/map-editor-json-tool-stdu/blob/d9572058d5e0caad06c88c25cc9a72b2f17211d8/src/lib/map-write.ts)
 - [STDU grid indexing](https://github.com/IgorIziyoAlhasov/map-editor-json-tool-stdu/blob/d9572058d5e0caad06c88c25cc9a72b2f17211d8/src/lib/rmg/generate-random-map.ts)
+
+## Spatial coverage evidence (2026-12-01)
+
+User-supplied 96×64 private fixtures, format 0.80.47, and
+editor screenshots establish initial overlay geometry for five SIDs.
+The center-anchored mountain at (52,43) covers both (53,42) and
+(53,44), each containing a cactus in the corrected fixture. The
+gold mine at (29,42) changes raw orientation from 0 to 10;
+its copied unmirrored counterpart is at (24,46). The four autumn
+hills retain horizontal cell coverage across visual rotations.
+The catalogue records observed coverage, not passability; unknown
+SIDs retain anchor-only selection. Other versions require verification.
+
+### Editing compatibility
+The 0.80.47 experimental fixture has passed a placement move, orientation
+change and removal round trip, preserving unrelated property tables and raw
+non-adventure sections. The shared capability policy permits 0.80.47 and
+0.82.08; unverified versions remain inspection-only. Individual edit operations
+still validate their inputs and the edited adventure JSON before compression.
+
+### Local footprint catalogue (Milestone B)
+
+Community research in [Map Editor JSON Tool](https://github.com/mimiasei/map-editor-json-tool/blob/d83a71773dda2cc6fd26c5a49d66a13cb689292c/src/lib/map-grid/footprint.ts)
+identifies `Core/DB/map/objects/*.json` as the source of sizes, pivots and
+row-major node values. Import the extracted directory via Objects → Import
+footprint catalogue. Confirm the matching game-data version; the extension
+stores only normalized geometry locally, per version. No game assets are
+bundled. Nodes marked 1 contribute occupied coverage, 0 and 2 do not;
+anchors remain selectable even for visual-only definitions. Geometry of
+asymmetric mirrored objects is not yet verified; coverage is fixed under
+orientation changes as in the supplied examples. Conflicting or malformed
+definitions are rejected. The five screenshot-derived entries apply only to
+0.80.47; other versions require matching local definitions. This is not a
+passability or interaction overlay.
+
+### Surface roads
+
+The supplied 96×64 format 0.80.47 editor fixture has 60 surface road cells
+with ID 2. Their positions include bridge crossings and diagonal steps. The
+preview uses one road ID per row-major tile. IDs 1 and 2 are documented as dirt
+and stone by the [Map Editor JSON Tool](https://github.com/mimiasei/map-editor-json-tool/blob/d83a71773dda2cc6fd26c5a49d66a13cb689292c/src/components/map-grid/MapGridMinimap.tsx).
+Other positive IDs use a distinct fallback style. Connections are inferred
+from neighboring occupied tiles, with diagonals suppressed where a
+cardinal route already connects the corner. This preview does not decode
+the game's road art or change the road layer on save.
+
+### Object traversal overlay
+
+The imported catalogue marks occupied cells with 1 and interaction cells
+with 2. The overlay combines known contributions from surface placements,
+including staged edits, and reports overlapping markers separately.
+The supplied gold mine pair supports mirroring interaction offsets around
+the occupied columns without changing its solid rectangle. That projection
+is used for other mirrored templates, whose asymmetric cases remain
+unverified. Rotation follows the existing fixed footprint behavior.
+Terrain, water, elevation, and hero pathfinding are outside this layer.
+
+### Rivers and surface layers
+
+The editor fixture has 26 river nodes in the sparse adventure `rivers` table.
+Each node has a row-major index, direction mask and optional waterfall flag.
+The observed bend and endpoints establish bits 1 east, 2 west, 4 north and
+8 south. The preview draws each indicated half-segment, with roads above
+rivers so bridge crossings remain visible. River membership is independent
+of the dense standing-water layer. The optional Terrain view colors the
+terrain and standing-water IDs. Elevation and climb codes are available in
+the Tile tab. These layers read existing map data for display.

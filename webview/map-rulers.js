@@ -1,8 +1,8 @@
+import { viewportGeometry } from './map-viewport.js';
 export function rulerTicks({ width, height, viewport, view, selected }) {
-  const viewWidth = width / view.zoom;
-  const viewHeight = height / view.zoom;
-  const scale = Math.min(viewport.width / viewWidth, viewport.height / viewHeight);
-  if (!Number.isFinite(scale) || scale <= 0) return { x: [], z: [] };
+  const geometry = viewportGeometry({ width, height, viewport, view });
+  if (!geometry) return { x: [], z: [] };
+  const { scale, viewWidth, viewHeight } = geometry;
 
   function axis(length, pixels, span, origin, reversed, active) {
     const inset = (pixels - span * scale) / 2;

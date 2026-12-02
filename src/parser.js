@@ -86,7 +86,7 @@ export async function parseMap(compressed) {
   if (!/^[a-f0-9]{32}$/i.test(headerId) || !/^\d+\.\d+\.\d+$/.test(version)) {
     throw new Error('Unrecognized Olden Era header.');
   }
-  if (version !== '0.82.08') warnings.push(`Unverified game version ${version}.`);
+  if (!['0.80.47', '0.82.08'].includes(version)) warnings.push(`Unverified game version ${version}.`);
   const flagStart = cursor;
   const headerBytes = take(2);
   record('opaqueHeader', flagStart, flagStart);

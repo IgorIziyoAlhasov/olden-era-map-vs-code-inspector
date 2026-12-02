@@ -68,12 +68,39 @@ function activate(context) {
       const { webview } = panel;
       webview.options = { enableScripts: true, localResourceRoots: [assets] };
       let disposed = false;
+      let catalogue = null;
       const subscription = webview.onDidReceiveMessage(async message => {
         if (message?.type === 'ready') {
           const result = await document.load();
           if (!disposed) await webview.postMessage({
-            type: 'snapshot', ...result, layout: context.globalState.get('mapInspector.layout'),
+            type: 'snapshot', ...result, catalogue: context.globalState.get('mapInspector.footprints.' + result.summary?.version), layout: context.globalState.get('mapInspector.layout'),
           });
+        } else if (message?.type === 'importFootprints') {
+          try {
+            const { summary } = await document.load();
+            if (!summary) throw new Error('Open a map first.');
+            const [folder] = await vscode.window.showOpenDialog({
+              canSelectFiles: false, canSelectFolders: true, canSelectMany: false,
+              openLabel: 'Select extracted DB/map/objects folder',
+            }) ?? [];
+            if (!folder) return;
+            const version = await vscode.window.showInputBox({
+              prompt: 'Enter the game data version for these definitions (must match the map)',
+              value: summary.version,
+            });
+            if (version === undefined) return;
+            if (version !== summary.version) throw new Error('Catalogue version must match the open map.');
+            const { importFootprints } = await import('./footprint-import.js');
+            catalogue = await importFootprints(folder.fsPath, version);
+            await context.globalState.update('mapInspector.footprints.' + version, catalogue);
+            if (!disposed) await webview.postMessage({ type: 'footprintCatalogue', catalogue });
+            void vscode.window.showInformationMessage('Imported ' + Object.keys(catalogue.entries).length +
+              ' footprint definitions; ' + catalogue.rejected.length + ' rejected.');
+          } catch (error) { void vscode.window.showErrorMessage(error.message); }
+        } else if (message?.type === 'clearFootprints') {
+          const { summary } = await document.load();
+          if (summary) await context.globalState.update('mapInspector.footprints.' + summary.version, undefined);
+          if (!disposed) await webview.postMessage({ type: 'footprintCatalogue', catalogue: null });
         } else if (message?.type === 'setLayout') {
           if (['atlas', 'cartographer', 'ledger', 'arcane', 'wayfarer'].includes(message.layout)) {
             await context.globalState.update('mapInspector.layout', message.layout);
