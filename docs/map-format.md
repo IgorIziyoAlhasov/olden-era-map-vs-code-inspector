@@ -140,3 +140,14 @@ Other positive IDs use a distinct fallback style. Connections are inferred
 from neighboring occupied tiles, with diagonals suppressed where a
 cardinal route already connects the corner. This preview does not decode
 the game's road art or change the road layer on save.
+
+### Object traversal overlay
+
+The imported catalogue marks occupied cells with 1 and interaction cells
+with 2. The overlay combines known contributions from surface placements,
+including staged edits, and reports overlapping markers separately.
+The supplied gold mine pair supports mirroring interaction offsets around
+the occupied columns without changing its solid rectangle. That projection
+is used for other mirrored templates, whose asymmetric cases remain
+unverified. Rotation follows the existing fixed footprint behavior.
+Terrain, water, elevation, and hero pathfinding are outside this layer.

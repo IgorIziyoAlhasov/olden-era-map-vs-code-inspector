@@ -1,3 +1,4 @@
+import { objectTileFlags } from '../src/tile-traversability.js';
 import { roadMaterial, roadPaths } from '../src/roads.js';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { mapCursor, placementCursor } from './map-cursors.js';
@@ -12,6 +13,7 @@ const empty = [];
 const samePlacement = (a, b) => Boolean(a && b && a.groupIndex === b.groupIndex && a.index === b.index);
 
 export function MapPreview({ width, height, roads = empty, response, allResponse, version, catalogue, selection, checked, canMove, moves, applyMove, onSelect, tileTarget, onTile, onTileCount }) {
+  const [showTraversal, setShowTraversal] = useState(false);
   const [showRoads, setShowRoads] = useState(true);
   const roadTiles = useMemo(() => new Map(roads), [roads]);
   const roadGeometry = useMemo(() => showRoads ? roadPaths(roads, width, height) : null,
@@ -37,6 +39,17 @@ export function MapPreview({ width, height, roads = empty, response, allResponse
       ...(edit?.rotation !== undefined ? { rotation: edit.rotation + (edit.mirrored ? 10 : 0) } : {}),
     };
   }), [allRows, moves, version, catalogue]);
+  const traversal = useMemo(() => objectTileFlags(effective, width, height), [effective, width, height]);
+  const traversalPaths = useMemo(() => {
+    if (!showTraversal) return null;
+    const blocked = [], interaction = [];
+    for (const [node, flags] of traversal) {
+      const cell = `M${node % width} ${height - 1 - Math.floor(node / width)}h1v1h-1z`;
+      if (flags & 1) blocked.push(cell);
+      if (flags & 2) interaction.push(cell);
+    }
+    return { blocked: blocked.join(''), interaction: interaction.join('') };
+  }, [showTraversal, traversal, width, height]);
   const matching = useMemo(() => new Set(rows.map(placementKey)), [rows]);
   const visible = useMemo(() => effective.filter(row => matching.has(placementKey(row))), [effective, matching]);
   const tiles = useMemo(() => spatialIndex(effective, width, height), [effective, width, height]);
@@ -62,6 +75,8 @@ export function MapPreview({ width, height, roads = empty, response, allResponse
     return glyphs;
   }, [visible, width, height, bounds, view.zoom]);
   const checkedTiles = effective.filter(row => checked.has(placementKey(row))).flatMap(cells);
+  const tileFlags = activeTile ? traversal.get(activeTile.node) ?? 0 : 0;
+  const hasTraversal = Boolean(catalogue && catalogue.version === version);
   const stack = activeTile ? tiles.get(activeTile.node) ?? empty : empty;
   useEffect(() => { onTileCount(activeTile ? stack.length : null); }, [activeTile, stack.length, onTileCount]);
   const overlapBadges = useMemo(() => {
@@ -198,6 +213,12 @@ export function MapPreview({ width, height, roads = empty, response, allResponse
     <div className="map-toolbar">
       <button type="button" aria-pressed={showRoads} disabled={!roads.length}
         onClick={() => setShowRoads(value => !value)}>Roads</button>
+      <button type="button" aria-pressed={showTraversal && hasTraversal} disabled={!hasTraversal}
+        title={hasTraversal ? 'Show blocked and interaction cells from object definitions' : 'Import a matching footprint catalogue first'}
+        onClick={() => setShowTraversal(value => !value)}>Object Traversal</button>
+      {showTraversal && hasTraversal && <span className="map-traversal-legend">
+        <span>Blocked</span><span>Interaction</span>
+      </span>}
       <button type="button" aria-label="Zoom in" title="Zoom in" onClick={() => zoom(1.5)} disabled={!!response?.error}><Icon name="controls/zoom-in" /></button>
       <button type="button" aria-label="Zoom out" title="Zoom out" onClick={() => zoom(1 / 1.5)} disabled={!!response?.error}><Icon name="controls/zoom-out" /></button>
       <button type="button" aria-label="Fit map" title="Fit map" onClick={() => setCamera(null)}><Icon name="controls/fit-map" /></button>
@@ -259,6 +280,10 @@ export function MapPreview({ width, height, roads = empty, response, allResponse
           {Object.entries(roadGeometry).map(([material, path]) => path &&
             <path key={material} className={`map-road-${material}`} d={path} />)}
         </g>}
+        {traversalPaths && <g className="map-traversal" aria-hidden="true">
+          <path className="map-traversal-blocked" d={traversalPaths.blocked} />
+          <path className="map-traversal-interaction" d={traversalPaths.interaction} />
+        </g>}
         <path className="map-footprints" d={pathFor(visible.filter(footprint).flatMap(cells))} />
         {!visibleGlyphs.length && <path className="map-markers" d={markers} />}
         {checkedTiles.length > 0 && <path className="map-checked" d={checkedTiles.map(row =>
@@ -280,6 +305,8 @@ export function MapPreview({ width, height, roads = empty, response, allResponse
       <div className="pane-heading"><strong>Tile ({activeTile.x}, {activeTile.z}) · Node {activeTile.node} · Level 0</strong></div>
       {roadTiles.has(activeTile.node) && <p>Road: {roadMaterial(roadTiles.get(activeTile.node))}
         {' · ID '}{roadTiles.get(activeTile.node)}</p>}
+      {hasTraversal && <p>Object traversal · {tileFlags === 3 ? 'Blocked and interaction markers overlap'
+        : tileFlags === 1 ? 'Blocked by object data' : tileFlags === 2 ? 'Interaction cell' : 'No known object marker'}</p>}
       <p>{allResponse?.result ? `${stack.filter(row => matching.has(placementKey(row))).length} matching / ${stack.length} known objects` : allResponse?.error ? "Full tile membership unavailable" : "Loading all tile objects…"}</p>
       {!stack.length && <p>No known objects at this tile.</p>}
       {stack.map(row => <button type="button" key={placementKey(row)} aria-pressed={samePlacement(row, selection)}

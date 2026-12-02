@@ -398,3 +398,17 @@ body:not(.vscode-high-contrast, .vscode-high-contrast-light) [data-layout="wayfa
 @media (forced-colors: active) {
   .map-road-dirt, .map-road-stone, .map-road-unknown { stroke: CanvasText; }
 }
+
+.map-traversal { pointer-events: none; }
+.map-traversal-blocked { fill: #e35d5d; fill-opacity: .45; }
+.map-traversal-interaction { fill: none; stroke: #52dcb4; stroke-width: .09; stroke-dasharray: .19 .08; }
+.map-traversal-legend { display: inline-flex; gap: .65rem; }
+.map-traversal-legend span::before { content: ''; display: inline-block; width: .7em; height: .7em; margin-inline-end: .25em; }
+.map-traversal-legend span:first-child::before { background: #e35d5d; }
+.map-traversal-legend span:last-child::before { border: 1px dashed #52dcb4; }
+@media (forced-colors: active) {
+  .map-traversal-blocked { fill: Mark; }
+  .map-traversal-interaction { stroke: CanvasText; }
+  .map-traversal-legend span:first-child::before { background: Mark; }
+  .map-traversal-legend span:last-child::before { border-color: CanvasText; }
+}
