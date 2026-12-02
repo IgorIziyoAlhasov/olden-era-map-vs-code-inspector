@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.8.0
+
+- Find a placement on the map from its search result, including after a staged move.
+- Go directly to a surface tile by entering X and Z.
+- Discover installed game data on Windows Steam and import footprints directly from a local `Core.zip`.
+- Reuse confirmed footprints per map version and flag archives that have changed.
+
 ## 0.7.0
 
 - Inspect overlapping placements in the Tile tab and select any object that covers the tile.

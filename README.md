@@ -1,13 +1,13 @@
 # Olden Era Map Inspector
 
 A VS Code inspector and placement editor for Heroes of Might & Magic: Olden Era maps.
-Inspect searchable placements, object details, scenario settings, and a 2D surface preview. VS Code 1.100 or newer is required.
+Inspect searchable placements, object details, scenario settings, and a 2D surface preview. This is an independent community tool. VS Code 1.100 or newer is required.
 
 ## Releases
 
 [Download the first public release, v0.6.5](https://github.com/IgorIziyoAlhasov/olden-era-map-vs-code-inspector/raw/main/downloads/olden-era-map-inspector-0.6.5.vsix).
 
-See the [changelog](CHANGELOG.md) for changes in 0.7.0. The current source
+See the [changelog](CHANGELOG.md) for recent changes. The current source
 supports staged placement edits for formats 0.80.47 and 0.82.08.
 **Save edited copy** writes a new file.
 
@@ -36,11 +36,21 @@ Open **Objects → 2D preview**. Drag or use the arrow keys to pan, use the
 toolbar to zoom or fit, and click a tile to inspect its data and overlapping objects.
 Use **Dock** and **Float** in the Inspector title bar to switch between the
 classic position for your layout and a movable window. Search and type filters
-apply to object markers. X increases rightward and Z upward.
+apply to object markers. Use the compass in a result row to find the placement
+on the map, including its staged position. Enter X and Z in **Go to Tile** to
+inspect any surface tile. X increases rightward and Z upward.
 
 Use the preview toolbar to toggle Terrain, Rivers, Roads and Object Traversal.
-For additional footprints and traversal markers, select **Import footprint catalogue…**
-and choose the extracted game data folder `DB/map/objects` with the matching version.
+For additional footprints and traversal markers, choose **Use installed game data…**
+when the extension detects a Windows Steam installation. Confirm the game data
+version matches the map. The extension reads `Core.zip` directly and caches the
+catalogue locally for that version. If Steam replaces the archive, reopen the
+map and confirm the updated archive before using it.
+
+**Import footprint catalogue…** also accepts a local `Core.zip`, the game
+installation folder, or the extracted `DB/map/objects` folder. Use this option
+for older map versions when you have matching local data. Footprint import
+works offline. The VSIX contains the importer and built-in verified footprints.
 
 ## Development
 

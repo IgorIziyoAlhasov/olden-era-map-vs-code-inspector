@@ -13,7 +13,7 @@ import { spatialIndex, cells, footprint, placementKey } from '../src/spatial-ind
 const empty = [];
 const samePlacement = (a, b) => Boolean(a && b && a.groupIndex === b.groupIndex && a.index === b.index);
 
-export function MapPreview({ width, height, roads = empty, surface, response, allResponse, version, catalogue, selection, checked, canMove, moves, applyMove, onSelect, tileTarget, onTile, onTileCount }) {
+export function MapPreview({ width, height, jump, roads = empty, surface, response, allResponse, version, catalogue, selection, checked, canMove, moves, applyMove, onSelect, tileTarget, onTile, onTileCount }) {
   const [showRivers, setShowRivers] = useState(true);
   const [showTerrain, setShowTerrain] = useState(false);
   const riverTiles = useMemo(() => new Map((surface?.rivers ?? empty).map(row => [row[0], row])), [surface]);
@@ -33,11 +33,15 @@ export function MapPreview({ width, height, roads = empty, surface, response, al
   const [badges, setBadges] = useState(true);
   const [hovered, setHovered] = useState(null);
   const [dragObject, setDragObject] = useState(null);
+  const [tileX, setTileX] = useState('');
+  const [tileZ, setTileZ] = useState('');
+  const [tileError, setTileError] = useState('');
   const [camera, setCamera] = useState(null);
   const [moveMode, setMoveMode] = useState(false);
   const [hoverTile, setHoverTile] = useState(null);
   const drag = useRef(null);
   const svg = useRef(null);
+  const completedJump = useRef(null);
   const view = camera ?? { x: 0, y: 0, zoom: 1 };
   const bounds = useMemo(() => viewportGeometry({ width, height, viewport, view }), [width, height, viewport, view.x, view.y, view.zoom]);
   const rows = response?.result ?? empty;
@@ -95,6 +99,43 @@ export function MapPreview({ width, height, roads = empty, surface, response, al
     return Array.from(tiles).filter(([node, items]) => items.length > 1 &&
       visibleTiles.has(node) && cellVisible(bounds, node % width, height - 1 - Math.floor(node / width))).slice(0, 350);
   }, [badges, tiles, visibleTiles, width, height, bounds, view.zoom]);
+  const centerOn = useCallback((x, z, spanX = 1, spanZ = 1) => {
+    setCamera(current => {
+      const maxZoom = Math.max(1, Math.min(32, width / (spanX + 2), height / (spanZ + 2)));
+      const targetZoom = Math.min(maxZoom, Math.max(current?.zoom ?? 1, Math.max(width, height) / 24));
+      return { x: x + .5 - width / targetZoom / 2,
+        y: height - z - .5 - height / targetZoom / 2, zoom: targetZoom };
+    });
+  }, [width, height]);
+  useEffect(() => {
+    if (!jump || completedJump.current === jump) return;
+    completedJump.current = jump;
+    const template = catalogue?.version === version && Object.hasOwn(catalogue.entries, jump.sid)
+      ? catalogue.entries[jump.sid] : null;
+    const points = cells({ ...jump, version, template });
+    const xs = points.map(point => point.x), zs = points.map(point => point.z);
+    const left = Math.min(...xs), right = Math.max(...xs);
+    const bottom = Math.min(...zs), top = Math.max(...zs);
+    centerOn((left + right) / 2, (bottom + top) / 2, right - left + 1, top - bottom + 1);
+    setActiveTile({ x: jump.x, z: jump.z, node: jump.z * width + jump.x });
+    setHovered(null);
+    svg.current?.focus({ preventScroll: true });
+  }, [jump, width, centerOn, catalogue, version]);
+  function goToTile(event) {
+    event.preventDefault();
+    const x = Number(tileX), z = Number(tileZ);
+    if (!/^\d+$/.test(tileX.trim()) || !/^\d+$/.test(tileZ.trim()) ||
+        !Number.isSafeInteger(x) || !Number.isSafeInteger(z) || x >= width || z >= height) {
+      setTileError(`Enter X from 0 to ${width - 1} and Z from 0 to ${height - 1}.`);
+      return;
+    }
+    const tile = { x, z, node: z * width + x };
+    setTileError('');
+    setHovered(null);
+    setActiveTile(tile);
+    centerOn(x, z);
+    onTile(tile, tiles.get(tile.node)?.length ?? 0, true);
+  }
   const zoom = useCallback((factor, anchor) => {
     setCamera(current => {
       const { x, y, zoom } = current ?? { x: 0, y: 0, zoom: 1 };
@@ -250,6 +291,12 @@ export function MapPreview({ width, height, roads = empty, surface, response, al
       <button type="button" aria-pressed={badges} onClick={() => setBadges(value => !value)}>Overlap counts</button>
       {selected && <span>X {selected.x}, Z {selected.z}</span>}
     </div>
+    {width > 0 && height > 0 && <form className="map-coordinate-form" onSubmit={goToTile}>
+      <label>X <input inputMode="numeric" value={tileX} onChange={event => { setTileX(event.target.value); setTileError(''); }} /></label>
+      <label>Z <input inputMode="numeric" value={tileZ} onChange={event => { setTileZ(event.target.value); setTileError(''); }} /></label>
+      <button type="submit">Go to Tile</button>
+      {tileError && <span role="alert">{tileError}</span>}
+    </form>}
     {!response && <p role="status">Loading placements…</p>}
     {response?.error && <p role="alert">{response.error}</p>}
     {response?.result && rows.length === 0 && <p role="status">No matching placements on level 0.</p>}

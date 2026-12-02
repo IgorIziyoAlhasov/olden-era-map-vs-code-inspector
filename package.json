@@ -1,6 +1,6 @@
 {
   "name": "olden-era-map-inspector",
-  "version": "0.7.0",
+  "version": "0.8.0",
   "private": true,
   "type": "module",
   "engines": {
@@ -10,7 +10,7 @@
   "scripts": {
     "test": "vitest run",
     "build": "vite build --config webview/vite.config.js",
-    "package": "npm run build && vsce package --no-dependencies"
+    "package": "npm run build && vsce package"
   },
   "devDependencies": {
     "@vscode/vsce": "^4.1.0",
@@ -20,7 +20,7 @@
     "vitest": "^5.1.0"
   },
   "displayName": "Olden Era Map Inspector",
-  "description": "Read-only inspector for Heroes of Might & Magic: Olden Era maps.",
+  "description": "Inspect, search, and edit placements on Heroes of Might & Magic: Olden Era maps.",
   "publisher": "olden-era-map-inspector",
   "main": "./src/extension.cjs",
   "categories": [
@@ -61,5 +61,14 @@
   },
   "bugs": {
     "url": "https://github.com/IgorIziyoAlhasov/olden-era-map-vs-code-inspector/issues"
-  }
+  },
+  "dependencies": {
+    "yauzl": "^3.4.0"
+  },
+  "keywords": [
+    "Olden Era",
+    "map inspector",
+    "map editor",
+    "Heroes of Might and Magic"
+  ]
 }

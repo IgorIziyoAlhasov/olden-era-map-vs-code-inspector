@@ -19,4 +19,4 @@ This notice records attribution and the project's distribution intent. It does n
 
 ## Build dependencies
 
-The [package manifest](package.json) and [lockfile](package-lock.json) identify the direct and transitive dependencies. The webview uses [React and React DOM](https://github.com/facebook/react). Development and packaging use [Vite](https://github.com/vitejs/vite), [Vitest](https://github.com/vitest-dev/vitest), and [VS Code Extension Manager](https://github.com/microsoft/vscode-vsce). Each dependency is governed by its upstream terms.
+The [package manifest](package.json) and [lockfile](package-lock.json) identify the direct and transitive dependencies. The webview uses [React and React DOM](https://github.com/facebook/react). Local ZIP import uses [yauzl](https://github.com/thejoshwolfe/yauzl). Development and packaging use [Vite](https://github.com/vitejs/vite), [Vitest](https://github.com/vitest-dev/vitest), and [VS Code Extension Manager](https://github.com/microsoft/vscode-vsce). Each dependency is governed by its upstream terms.

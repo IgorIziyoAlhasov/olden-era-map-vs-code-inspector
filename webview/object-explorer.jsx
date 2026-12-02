@@ -114,7 +114,7 @@ function Comparison({ response, placements, moves, width, height, close }) {
   </dialog>;
 }
 
-export function ObjectExplorer({ vscode, types, stats, roads, surface, initialType, layoutName, version, catalogue, canEdit, canMove, moves, setMoves, removed, removing, removeMatches }) {
+export function ObjectExplorer({ vscode, types, stats, roads, surface, initialType, layoutName, version, catalogue, footprintStatus, footprintBusy, steamArchiveFound, canEdit, canMove, moves, setMoves, removed, removing, removeMatches }) {
   const [filters, setFilters] = useState({
     sid: initialType, category: '', search: '', field: '', sort: '', page: 0,
   });
@@ -125,6 +125,7 @@ export function ObjectExplorer({ vscode, types, stats, roads, surface, initialTy
   const canCompare = sameType && selectedRows.length >= 2 && selectedRows.length <= 4;
   const compared = useRequest(vscode, 'compare', comparison && { placements: comparison });
   const [showMap, setShowMap] = useState(false);
+  const [mapJump, setMapJump] = useState(null);
   const [listExpanded, setListExpanded] = useState(false);
   const [showCategories, setShowCategories] = useState(true);
   const [selection, setSelection] = useState(null);
@@ -215,6 +216,24 @@ export function ObjectExplorer({ vscode, types, stats, roads, surface, initialTy
     setSelection({ groupIndex: row.groupIndex, index: row.index });
     setInspectorOpen(true); setInspectorTab("object");
   }
+  function surfacePosition(row) {
+    if (row.level !== 0 || !Number.isSafeInteger(sizeX) || !Number.isSafeInteger(sizeZ) ||
+        sizeX < 1 || sizeZ < 1 || !Number.isSafeInteger(sizeX * sizeZ)) return null;
+    const destination = moves.get(`${row.groupIndex}:${row.index}`)?.node ?? row.node;
+    return Number.isSafeInteger(destination) && destination >= 0 && destination < sizeX * sizeZ
+      ? { x: destination % sizeX, z: Math.floor(destination / sizeX) } : null;
+  }
+  function findOnMap(event, row) {
+    event.stopPropagation();
+    const position = surfacePosition(row);
+    if (!position) return;
+    selectedButton.current = event.currentTarget;
+    setSelection({ groupIndex: row.groupIndex, index: row.index });
+    setInspectorOpen(true);
+    setInspectorTab('object');
+    setShowMap(true);
+    setMapJump({ ...position, sid: row.sid });
+  }
   return <section className="object-explorer" data-compact-map={showMap} aria-label="Object Explorer">
     <div className="filters">
       <label><span><Icon name="controls/filter" />Search</span><input value={filters.search} onChange={event => change('search', event.target.value)} /></label>
@@ -240,9 +259,13 @@ export function ObjectExplorer({ vscode, types, stats, roads, surface, initialTy
       }}>2D preview</button>
     </div>
     <div className="footprint-controls">
-      <button type="button" onClick={() => vscode.postMessage({type: 'importFootprints'})}>Import footprint catalogue…</button>
-      {catalogue && <button type="button" onClick={() => vscode.postMessage({type: 'clearFootprints'})}>Clear imported catalogue</button>}
-      <span>{catalogue ? Object.keys(catalogue.entries).length + ' definitions · ' + catalogue.version : version === '0.80.47' ? '5 built-in verified footprints' : 'No version-matched catalogue'}</span>
+      {steamArchiveFound && (!catalogue || !catalogue.archive) &&
+        <button type="button" disabled={footprintBusy} onClick={() => vscode.postMessage({ type: 'importFootprints', source: 'steam' })}>Use installed game data…</button>}
+      <button type="button" disabled={footprintBusy} onClick={() => vscode.postMessage({ type: 'importFootprints' })}>Import footprint catalogue…</button>
+      {(catalogue || footprintStatus) && <button type="button" disabled={footprintBusy} onClick={() => vscode.postMessage({ type: 'clearFootprints' })}>Clear imported catalogue</button>}
+      <span role="status">{footprintBusy ? 'Loading footprints…' : footprintStatus || (catalogue
+        ? `${Object.keys(catalogue.entries).length} definitions · ${catalogue.version} · ${catalogue.archive ? 'Local Core.zip' : 'Local import'}`
+        : version === '0.80.47' ? '5 built-in verified footprints' : 'No version-matched catalogue')}</span>
     </div>
     {comparison && <Comparison response={compared} placements={comparison} moves={moves}
       width={sizeX} height={sizeZ} close={() => setComparison(null)} />}
@@ -267,9 +290,9 @@ export function ObjectExplorer({ vscode, types, stats, roads, surface, initialTy
             </button>)}
           </div>}
         </aside>
-        <MapPreview roads={roads} surface={surface} width={stats.sizeX} height={stats.sizeZ} response={preview} allResponse={allPreview} version={version} catalogue={catalogue}
+        <MapPreview jump={mapJump} roads={roads} surface={surface} width={stats.sizeX} height={stats.sizeZ} response={preview} allResponse={allPreview} version={version} catalogue={catalogue}
           selection={selection} checked={checked} moves={moves} applyMove={applyMove} canMove={canMove} tileTarget={tileTarget} onTileCount={setTileCount}
-          onTile={(tile, count) => { setTileCount(tile ? count : null); if (tile) { setInspectorOpen(true); setInspectorTab(count === 1 ? "object" : "tile"); } else setInspectorOpen(false); }}
+          onTile={(tile, count, forceTile) => { setTileCount(tile ? count : null); if (tile) { setInspectorOpen(true); setInspectorTab(count === 1 && !forceTile ? "object" : "tile"); } else setInspectorOpen(false); }}
           onSelect={(row, element, additive, keepTile) => {
             selectedButton.current = element;
             if (additive) setCheckedRow(row);
@@ -300,7 +323,7 @@ export function ObjectExplorer({ vscode, types, stats, roads, surface, initialTy
 
           <div className="pane-scroll" tabIndex={0} role="region" aria-label="Matching objects">
           {result?.rows.length > 0 && <table><thead><tr>
-            <th scope="col">Select</th><th scope="col">ID</th><th scope="col">Type (SID)</th><th scope="col">Node</th><th scope="col">Level</th>
+            <th scope="col">Select</th><th scope="col">ID</th><th scope="col">Type (SID)</th><th scope="col">Node</th><th scope="col">Level</th><th scope="col" className="find-on-map-column">Map</th>
           </tr></thead><tbody>{result.rows.map(row => {
             const key = `${row.groupIndex}:${row.index}`;
             const selected = selection?.groupIndex === row.groupIndex && selection.index === row.index;
@@ -312,6 +335,9 @@ export function ObjectExplorer({ vscode, types, stats, roads, surface, initialTy
               <td><button type="button" aria-pressed={selected}>{row.id}</button></td>
               <td className="sid-cell" title={row.sid}><Icon name={markerIcon(row.sid)} />{row.sid}</td>
               <td>{row.node}</td><td>{row.level}</td>
+              <td><button type="button" disabled={!surfacePosition(row)} title={surfacePosition(row) ? 'Find on Map' : 'Surface coordinates unavailable'}
+                aria-label={`Find object ${row.id} on map`} onClick={event => findOnMap(event, row)}>
+                <Icon name="controls/compass" /></button></td>
             </tr>;
           })}</tbody></table>}
           </div>

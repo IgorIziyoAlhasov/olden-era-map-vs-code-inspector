@@ -68,39 +68,84 @@ function activate(context) {
       const { webview } = panel;
       webview.options = { enableScripts: true, localResourceRoots: [assets] };
       let disposed = false;
-      let catalogue = null;
+      let detectedArchive;
+      let changingCatalogue = false;
+      async function post(type, data) {
+        if (!disposed) await webview.postMessage({ type, ...data });
+      }
       const subscription = webview.onDidReceiveMessage(async message => {
         if (message?.type === 'ready') {
           const result = await document.load();
-          if (!disposed) await webview.postMessage({
-            type: 'snapshot', ...result, catalogue: context.globalState.get('mapInspector.footprints.' + result.summary?.version), layout: context.globalState.get('mapInspector.layout'),
-          });
-        } else if (message?.type === 'importFootprints') {
+          let catalogue = context.globalState.get('mapInspector.footprints.' + result.summary?.version);
+          let footprintStatus = '';
+          if (catalogue?.archive) {
+            const { archiveFingerprint } = await import('./game-data-discovery.js');
+            const { sameArchive } = await import('./footprint-import.js');
+            const current = await archiveFingerprint(catalogue.archive.path);
+            if (current && !sameArchive(catalogue.archive, current)) {
+              catalogue = null;
+              footprintStatus = 'Core.zip changed. Confirm its version to use its footprints.';
+            }
+          }
+          await post('snapshot', { ...result, catalogue, footprintStatus, layout: context.globalState.get('mapInspector.layout') });
+          if (result.summary && !disposed) {
+            const { detectSteamArchive } = await import('./game-data-discovery.js');
+            detectedArchive = await detectSteamArchive().catch(() => null);
+            await post('footprintDiscovery', { found: Boolean(detectedArchive) });
+          }
+        } else if (message?.type === 'importFootprints' || message?.type === 'clearFootprints') {
+          if (changingCatalogue) return;
+          changingCatalogue = true;
           try {
+            await post('footprintBusy', { busy: true });
             const { summary } = await document.load();
-            if (!summary) throw new Error('Open a map first.');
-            const [folder] = await vscode.window.showOpenDialog({
-              canSelectFiles: false, canSelectFolders: true, canSelectMany: false,
-              openLabel: 'Select extracted DB/map/objects folder',
-            }) ?? [];
-            if (!folder) return;
+            if (!summary || disposed) return;
+            const key = 'mapInspector.footprints.' + summary.version;
+            if (message.type === 'clearFootprints') {
+              await context.globalState.update(key, undefined);
+              await post('footprintCatalogue', { catalogue: null });
+              return;
+            }
+            const { archiveFingerprint, resolveGameDataSource } = await import('./game-data-discovery.js');
+            let source;
+            if (message.source === 'steam' && detectedArchive) {
+              const archive = await archiveFingerprint(detectedArchive.path);
+              if (!archive) throw new Error('Steam Core.zip is unavailable. Choose a game data source.');
+              source = { archive };
+            } else {
+              const kind = await vscode.window.showQuickPick(['Core.zip', 'Game installation or extracted folder'], {
+                placeHolder: 'Choose the source for the footprint catalogue',
+              });
+              if (!kind) return;
+              const chooseArchive = kind === 'Core.zip';
+              const [location] = await vscode.window.showOpenDialog({
+                canSelectFiles: chooseArchive, canSelectFolders: !chooseArchive, canSelectMany: false,
+                filters: chooseArchive ? { 'ZIP archives': ['zip'] } : undefined,
+                openLabel: chooseArchive ? 'Select Core.zip' : 'Select game data folder',
+              }) ?? [];
+              if (!location) return;
+              if (location.scheme !== 'file') throw new Error('Choose a local game data source.');
+              source = await resolveGameDataSource(location.fsPath);
+            }
             const version = await vscode.window.showInputBox({
-              prompt: 'Enter the game data version for these definitions (must match the map)',
+              prompt: `Enter the game version of these definitions. The open map uses ${summary.version}.`,
               value: summary.version,
+              validateInput: value => value === summary.version ? undefined : 'Use game data that matches the open map.',
             });
-            if (version === undefined) return;
-            if (version !== summary.version) throw new Error('Catalogue version must match the open map.');
-            const { importFootprints } = await import('./footprint-import.js');
-            catalogue = await importFootprints(folder.fsPath, version);
-            await context.globalState.update('mapInspector.footprints.' + version, catalogue);
-            if (!disposed) await webview.postMessage({ type: 'footprintCatalogue', catalogue });
-            void vscode.window.showInformationMessage('Imported ' + Object.keys(catalogue.entries).length +
-              ' footprint definitions; ' + catalogue.rejected.length + ' rejected.');
-          } catch (error) { void vscode.window.showErrorMessage(error.message); }
-        } else if (message?.type === 'clearFootprints') {
-          const { summary } = await document.load();
-          if (summary) await context.globalState.update('mapInspector.footprints.' + summary.version, undefined);
-          if (!disposed) await webview.postMessage({ type: 'footprintCatalogue', catalogue: null });
+            if (version === undefined || disposed) return;
+            const { importArchiveFootprints, importFootprints } = await import('./footprint-import.js');
+            const catalogue = source.archive
+              ? await importArchiveFootprints(source.archive, version)
+              : await importFootprints(source.directory, version);
+            await context.globalState.update(key, catalogue);
+            await post('footprintCatalogue', { catalogue });
+            void vscode.window.showInformationMessage(`Imported ${Object.keys(catalogue.entries).length} footprint definitions (${catalogue.rejected.length} rejected).`);
+          } catch (error) {
+            void vscode.window.showErrorMessage(error.message);
+          } finally {
+            changingCatalogue = false;
+            await post('footprintBusy', { busy: false });
+          }
         } else if (message?.type === 'setLayout') {
           if (['atlas', 'cartographer', 'ledger', 'arcane', 'wayfarer'].includes(message.layout)) {
             await context.globalState.update('mapInspector.layout', message.layout);

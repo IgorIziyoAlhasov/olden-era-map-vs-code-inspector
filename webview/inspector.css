@@ -430,3 +430,7 @@ body:not(.vscode-high-contrast, .vscode-high-contrast-light) [data-layout="wayfa
 .floating-inspector[data-docked="true"] { position: static; z-index: auto; box-shadow: none; }
 .floating-inspector[data-docked="true"] .floating-inspector-title { cursor: default; touch-action: auto; }
 .floating-inspector-title { flex: none; flex-wrap: wrap; }
+
+.object-table th.find-on-map-column { width: 2.75rem; }
+.map-coordinate-form { display: flex; align-items: center; flex-wrap: wrap; gap: .45rem; padding: 0 .4rem .4rem; }
+.map-coordinate-form input { width: 4.5em; }
